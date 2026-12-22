@@ -1,0 +1,16 @@
+**
+!pyproject.toml
+!uv.lock
+!apps/
+!apps/**
+!worktwin/
+!worktwin/**
+!scripts/
+!scripts/**
+**/__pycache__/
+**/*.pyc
+**/node_modules/
+**/dist/
+**/.env*
+**/*.sqlite*
+**/*.db

@@ -1,0 +1,44 @@
+name: WorkTwin checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - run: python -m pip install uv==0.14.0
+      - run: uv sync --locked
+      - run: uv run --locked playwright install --with-deps --only-shell chromium
+      - run: npm ci && npm run build
+        working-directory: apps/web
+      - run: uv run --locked python -m scripts.generate
+      - run: uv run --locked ruff check apps tests worktwin scripts
+      - run: uv run --locked python -m pytest -q
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker compose config --quiet
+      - run: docker compose up --build --wait --wait-timeout 150
+      - run: docker compose exec -T worktwin python -m scripts.health
+      - name: Check scripted sample and empty ledger
+        run: |
+          curl -fsS http://127.0.0.1:8000/api/demos | python -c 'import json,sys; d=json.load(sys.stdin); assert d["saved"] and not d["desktop"]'
+          curl -fsS http://127.0.0.1:8001/ | grep '0 saved'
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down

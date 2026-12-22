@@ -134,7 +134,7 @@ export default function Studio({files,initial}:{files:string[],initial:string}){
     {lib&&<div className="columns">
       <div><div className="card"><h2>Learn from a demonstration</h2>
       {demos.length?<><div className="bar"><select aria-label="Recording" value={demo} onChange={e=>choose(e.target.value)}>
-        {demos.map(id=><option key={id} value={id}>Demo {id.slice(0,8)}</option>)}</select>
+        {demos.map(id=><option key={id} value={id}>{id==='00000000000000000000000000000001'?'Scripted sample':'Demo '+id.slice(0,8)}</option>)}</select>
         <button className="portal" disabled={busy} onClick={()=>save('draft',{demo,hosted})}>Generate draft</button></div>
         {lib.hosted?<label className="confirm"><input type="checkbox" checked={hosted} onChange={e=>enable(e.target.checked)}/>Send action names and field identifiers to the configured model for ordering.</label>:<p>Local drafting · No hosted model configured</p>}</>:<a href="#record">Record your first demonstration →</a>}
       </div><InvoicePreview labels={lib.labels} files={files} initial={initial} onPreview={preview}/></div>

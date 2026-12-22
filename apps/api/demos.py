@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 from uuid import UUID
 
@@ -28,6 +29,7 @@ class Consent(BaseModel):
 @router.get("")
 def current():
     data = recorder.snapshot()
+    data["desktop"] = os.getenv("WORKTWIN_HEADLESS") != "1"
     if data["state"] != "review":
         for event in data["events"]:
             event.pop("image", None)
@@ -42,6 +44,8 @@ def current():
 
 @router.post("/start")
 def start(body: Consent):
+    if os.getenv("WORKTWIN_HEADLESS") == "1":
+        raise HTTPException(409,"Desktop capture requires a native Chrome session.")
     if not body.consent:
         raise HTTPException(400, "Consent is required.")
     try:

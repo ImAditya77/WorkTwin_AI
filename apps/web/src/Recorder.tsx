@@ -3,7 +3,7 @@ import {Circle,Square,Check,Play,Pause,ShieldCheck,Trash2} from 'lucide-react'
 import './recorder.css'
 
 type Step={label:string,role:string,action:string,at:string,image?:string,controls:{label:string}[]}
-type Demo={id:string,state:string,started:string,issue:string,events:Step[],saved:string[]}
+type Demo={id:string,state:string,started:string,issue:string,events:Step[],saved:string[],desktop?:boolean}
 const actions:Record<string,string>={navigate:'Opened',click:'Clicked',change:'Changed'}
 const clock=(at:string)=>new Date(at).toLocaleTimeString()
 
@@ -83,13 +83,15 @@ export default function Recorder(){
     {error&&<p role="alert">{error}</p>}
     {demo?.issue&&<p role="alert">{demo.issue}</p>}
     {demo?.state==='idle'&&<>
+      {demo.desktop===false?<div className="panel"><strong><ShieldCheck/>Desktop recording is offline</strong>
+        <p>Use the scripted sample below to explore workflow review and execution. For live demonstrations, run WorkTwin on a desktop with Chrome.</p></div>:
       <div className="panel"><strong><ShieldCheck/>Record invoice entry</strong>
       <p>Use synthetic data in the new Chrome window. WorkTwin records test portal pages, clicks, field changes and masked screenshots for up to 10 minutes. Entered values are omitted.</p>
       <p>Stop here or close the window to review. Saving keeps a local copy. Discarding a recording leaves submitted ledger records intact.</p>
       <label><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)}/>I consent to recording this demonstration.</label>
-      <button className="portal" disabled={!consent||busy} onClick={()=>act('start')}><Circle size={15}/>Start recording</button></div>
+      <button className="portal" disabled={!consent||busy} onClick={()=>act('start')}><Circle size={15}/>Start recording</button></div>}
       <h2>Saved demonstrations</h2>
-      {active?.saved.length?active.saved.map(id=><button className="entry" key={id} disabled={busy} onClick={()=>act('',id)}><Play size={16}/> Invoice entry · {id.slice(0,8)}</button>):<p>No saved recordings yet.</p>}
+      {active?.saved.length?active.saved.map(id=><button className="entry" key={id} disabled={busy} onClick={()=>act('',id)}><Play size={16}/> {id==='00000000000000000000000000000001'?'Scripted sample':'Invoice entry · '+id.slice(0,8)}</button>):<p>No saved recordings yet.</p>}
     </>}
     {live&&active&&<div className="panel" aria-live="polite"><strong><Circle color="#b94a39" size={16}/>{active.state==='starting'?'Opening Chrome…':'Recording the test portal'}</strong>
       <p>Return here to stop and review. Only the dedicated portal window is recorded.</p>
