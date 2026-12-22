@@ -1,20 +1,51 @@
 # WorkTwin AI
 
-The local workspace provides a synthetic PDF library, separate test ledger, consent-based demonstration recorder, workflow studio and bounded browser executor. Use only synthetic data. The portal simulates a single operator and has no real authentication. Keep both servers bound to loopback and run a single dashboard worker.
+[![WorkTwin checks](https://github.com/ImAditya77/WorkTwin_AI/actions/workflows/ci.yml/badge.svg)](https://github.com/ImAditya77/WorkTwin_AI/actions/workflows/ci.yml)
 
-## Run on Windows
+WorkTwin turns one invoice-entry demonstration into a reusable browser workflow. An operator reviews the steps, checks a different synthetic invoice and authorizes one submission. The executor reads the saved ledger record before reporting success.
 
-From the repository root, start these commands in separate PowerShell terminals after setup. The current workspace is already set up.
+[Watch the 34-second walkthrough](https://raw.githubusercontent.com/ImAditya77/WorkTwin_AI/main/docs/walkthrough.webm) · [Demo guide](docs/demo.md) · [Architecture](docs/architecture.md) · [Evaluation](docs/evaluation.md) · [Release notes](CHANGELOG.md)
 
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn apps.api.main:app --port 8000
+**Local simulation only.** Use synthetic PDFs and one operator. There is no authentication or tenant isolation. Keep both services on loopback. Never expose the ports to the public internet. Do not start a second worker against the same run database.
+
+## Quick start
+
+Clone the repository and choose one installation mode. Run commands from the repository root.
+
+```sh
+git clone https://github.com/ImAditya77/WorkTwin_AI.git
+cd WorkTwin_AI
 ```
 
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn apps.mock_portal.main:create_app --factory --port 8001
+### Docker Compose
+
+Use Docker with Linux containers and Compose v2. The image includes the dashboard, the test ledger, generated PDFs and headless Chromium. First startup creates a scripted demonstration in a private temporary ledger. You still approve the workflow and each invoice yourself. Live Chrome capture requires the native installation.
+
+```sh
+docker compose up --build --wait --wait-timeout 150
+docker compose exec -T worktwin python -m scripts.health
 ```
 
-Open the [dashboard](http://127.0.0.1:8000), select a sample in the [invoice library](http://127.0.0.1:8000/#library), and open the [test portal](http://127.0.0.1:8001). Enter the fields manually and review. Use Edit to revise, Reject or Cancel to discard, or Approve and submit to save. Open All invoices to inspect the saved record. Stop each server with Ctrl+C.
+Open [Demonstrations](http://127.0.0.1:8000/#record) and select **Scripted sample**. Follow the [demo guide](docs/demo.md). Use `docker compose logs -f worktwin` to inspect startup and `docker compose down` to stop after active reviews finish. The named volume retains local state. Native and Compose sessions use separate storage.
+
+### Native installation
+
+Install Python 3.12, uv, Node 22.18 with npm and Google Chrome for desktop recording. The tested uv version is 0.14.0. Vite uses the WebAssembly build of Rollup for Windows compatibility. These commands work in PowerShell with npm.cmd. On Linux or macOS substitute npm for npm.cmd. On Linux add --with-deps to the Playwright installation if browser libraries are missing.
+
+```powershell
+uv sync --locked --python 3.12
+uv run --locked playwright install --only-shell chromium
+uv run --locked python -m scripts.generate
+npm.cmd --prefix apps/web ci
+npm.cmd --prefix apps/web run build
+uv run --locked python -m scripts.launch
+```
+
+To rehearse without recording a demonstration, run `uv run --locked python -m scripts.sample` after generation. The sample is optional and does not authorize any submissions. For subsequent starts use only the launcher command. Once the launcher is running, use `uv run --locked python -m scripts.health` from a second terminal. Stop the launcher with Ctrl+C after completing active reviews.
+
+Generation replaces the numbered sample PDFs and evaluation labels. The library serves 160 development documents. The fifth template contributes 40 held-out documents. Keep data/evaluation/labels.json outside the application and browser.
+
+Open the [dashboard](http://127.0.0.1:8000), select a sample in the [invoice library](http://127.0.0.1:8000/#library), and open the [test portal](http://127.0.0.1:8001). Enter the fields manually and review. Use Edit to revise, Reject or Cancel to discard, or Approve and submit to save. Open All invoices to inspect the saved record.
 
 Only approved records persist in artifacts/portal.sqlite. Pending drafts are in memory and expire on restart. Amounts use exact two-decimal equality. Vendor and invoice number uniqueness ignores case and repeated whitespace.
 
@@ -93,23 +124,9 @@ The first line prints the unique output directory under artifacts/benchmarks. Pa
 
 The scorer writes benchmark.json inside that run directory. A rerun does not replace the published snapshot. To publish a reviewed result locally, copy that JSON to apps/web/public/benchmark.json, update the evaluation notes and rebuild the frontend. Keep generated PDFs, traces and SQLite files outside Git.
 
-## Fresh setup
-
-Use Python 3.12, uv and Node 22.18 with npm. Vite uses the WebAssembly build of Rollup for Windows compatibility.
-
-```powershell
-uv sync --locked --python 3.12
-.\.venv\Scripts\python.exe -m playwright install chromium --only-shell
-.\.venv\Scripts\python.exe -m scripts.generate
-Push-Location apps/web
-npm.cmd ci
-npm.cmd run build
-Pop-Location
-```
-
-Generation replaces the numbered sample PDFs and evaluation labels. The library serves 160 development documents. The fifth template contributes 40 held-out documents. Keep data/evaluation/labels.json outside the application and browser.
-
 ## Verify
+
+CI checks out the source with read-only permissions, installs locked dependencies, builds the frontend and runs lint and the full regression suite on Linux. A separate job builds and boots Compose and checks the sample trace, HTTP endpoints and empty test ledger. Neither job deploys a public service. Run these native checks from PowerShell after setup.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp=artifacts/test-$([guid]::NewGuid())
