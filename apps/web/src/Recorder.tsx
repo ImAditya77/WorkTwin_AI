@@ -75,7 +75,7 @@ export default function Recorder(){
   }
   return <main className="demos">
     <header><div><small>LOCAL WORKSPACE</small><h1>Demonstrations</h1></div>
-    {archive?<button onClick={()=>open(undefined)}>Back to recordings</button>:live?
+    {archive?<div className="choices"><a className="portal" href={'#studio/'+archive.id}>Create workflow</a><button onClick={()=>open(undefined)}>Back to recordings</button></div>:live?
     <button className="stop" disabled={busy} onClick={()=>act('stop')}><Square size={15}/>Stop recording</button>:
     active?.state==='review'&&<div className="choices">
       <button disabled={busy} onClick={()=>act('discard')}><Trash2 size={16}/>Discard</button>

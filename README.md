@@ -1,6 +1,6 @@
 # WorkTwin AI
 
-The local workspace provides a synthetic PDF library, a separate test ledger and a consent-based demonstration recorder. Use only synthetic data. The portal simulates a single operator and has no real authentication. Keep both servers bound to loopback. AI workflow generation, automation policy, durable approvals and run audits are later milestones.
+The local workspace provides a synthetic PDF library, a separate test ledger, a consent-based demonstration recorder and a workflow studio. Use only synthetic data. The portal simulates a single operator and has no real authentication. Keep both servers bound to loopback. Automated execution, per-invoice submission approvals and run audits are later milestones.
 
 ## Run on Windows
 
@@ -29,6 +29,20 @@ Use one dashboard server process, the ledger on port 8001, and installed Google 
 5. Discard to clear the in-memory trace, or save a local JSON file under artifacts/demonstrations. Reopen a saved trace from the dashboard. Saved files remain until manually deleted. Restarting the dashboard server clears unsaved traces.
 
 The recorder accepts known portal routes and collects timestamps, page names, recognized button and link actions, field identifiers, roles and labels. It omits typed values, raw HTML, URL parameters, hidden IDs and credentials. Screenshot masking is specific to the supplied test ledger. Recheck it before changing portal markup. No model or remote storage is used.
+
+## Draft and approve a workflow
+
+1. Save a demonstration that starts a new invoice, changes fields and reaches Review invoice. Stop there or at the confirmation screen.
+2. Open [Workflow studio](http://127.0.0.1:8000/#studio). Choose the recording and generate a draft. Local drafting keeps the first observed order of changes, collapses repeats and appends untouched fields as inferred. Recorded submit clicks never authorize a submission.
+3. Extract a development sample or upload a single-page WorkTwin synthetic text PDF up to 2 MiB. Check the preview, correct fields and validate changes. Preview values are temporary and are never stored in a workflow.
+4. Review the mapping from each invoice variable to its matching ledger field. Rename the workflow or change field order, then save a revised draft. The approval and verification steps are fixed. Confirm review and approve the workflow when satisfied.
+5. Select versions in the library to inspect saved plans. Each draft, edit or approval adds a snapshot in artifacts/workflows.sqlite. Editing the latest approved workflow creates a fresh draft. No workflow can run from this screen.
+
+### Optional hosted ordering
+
+Local drafting works without credentials. To offer hosted ordering, set WORKTWIN_MODEL_URL to a trusted full HTTPS chat completions endpoint, WORKTWIN_MODEL to its model ID and WORKTWIN_MODEL_KEY to a bearer key in the dashboard process environment before startup. The endpoint must support JSON object output. No dotenv file is loaded. Keep secrets out of Git.
+
+The operator must opt in before generating a hosted proposal. A request sends the fixed field list and sanitized action identifiers only. The adapter requests one field permutation with a 300-token output limit and a 15-second HTTP timeout. Invalid permutations or extra instructions fail validation. The server constructs the actions and mandatory approval gate. Set provider spending limits before enabling this option. Live model quality and cost have yet to be benchmarked.
 
 ## Fresh setup
 
