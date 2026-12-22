@@ -1,6 +1,6 @@
 # WorkTwin AI
 
-The local workspace provides a synthetic PDF library, a separate test ledger, a consent-based demonstration recorder and a workflow studio. Use only synthetic data. The portal simulates a single operator and has no real authentication. Keep both servers bound to loopback. Automated execution, per-invoice submission approvals and run audits are later milestones.
+The local workspace provides a synthetic PDF library, separate test ledger, consent-based demonstration recorder, workflow studio and bounded browser executor. Use only synthetic data. The portal simulates a single operator and has no real authentication. Keep both servers bound to loopback and run a single dashboard worker.
 
 ## Run on Windows
 
@@ -43,6 +43,16 @@ The recorder accepts known portal routes and collects timestamps, page names, re
 Local drafting works without credentials. To offer hosted ordering, set WORKTWIN_MODEL_URL to a trusted full HTTPS chat completions endpoint, WORKTWIN_MODEL to its model ID and WORKTWIN_MODEL_KEY to a bearer key in the dashboard process environment before startup. The endpoint must support JSON object output. No dotenv file is loaded. Keep secrets out of Git.
 
 The operator must opt in before generating a hosted proposal. A request sends the fixed field list and sanitized action identifiers only. The adapter requests one field permutation with a 300-token output limit and a 15-second HTTP timeout. Invalid permutations or extra instructions fail validation. The server constructs the actions and mandatory approval gate. Set provider spending limits before enabling this option. Live model quality and cost have yet to be benchmarked.
+
+## Run a synthetic invoice
+
+1. Approve the exact version you want in Workflow Studio. Open [Run invoice](http://127.0.0.1:8000/#runs), select that version and preview a sample or upload a WorkTwin PDF. Check the extracted fields. Validate any edits before starting.
+2. Start the run. A fresh headless Chromium context opens the fixed local invoice form, enters the fields in workflow order and requests review. Follow progress in the execution log. Only one invoice runs at a time.
+3. At review, open the original PDF and compare the extracted and ledger values. The dashboard highlights differences. Reloading the page reconnects to the current run. Leaving the dashboard open or closing it never grants approval.
+4. Choose Edit to end the current attempt and prepare corrected input for a fresh run. Reject and Cancel stop before submission. Approve and submit authorizes one write for this review only. Once dispatch begins, cancellation cannot reverse it.
+5. WorkTwin rechecks the review and reads the saved record through the ledger's read-only endpoint. Completion requires an exact match. A duplicate, ambiguity, interruption or uncertain outcome pauses the run. Inspect the ledger before starting another run. Automatic resumption and advanced recovery are deferred.
+
+The executor allows up to 40 browser steps, two retries on safe field timeouts, ten seconds per element and 120 seconds of automated work excluding the human decision. Submission is never retried. The executor uses no model calls. The local artifacts/runs.sqlite database retains synthetic PDFs, validated and extracted fields, decision evidence and timestamped checkpoints. Download the latest JSON report from the execution log or access a specific run at /api/runs/{run_id}. The servers do not implement multi-user access control or automatic data expiry.
 
 ## Fresh setup
 

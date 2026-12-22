@@ -1,0 +1,12 @@
+.execution .columns{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+.execution .connection,.execution .status{display:flex;gap:8px;align-items:center;font-size:14px;background:#dcf1ea;color:#125e4f;border-radius:22px;padding:8px 14px;text-transform:capitalize;letter-spacing:0}
+.execution ol{padding:0;list-style:none;max-height:62vh;overflow:auto}
+.execution li{display:grid;grid-template-columns:95px 1fr;font-size:14px;gap:6px;align-items:baseline;padding:14px 0;border-top:1px solid #e6edec}
+.execution time{font-size:12px;color:#577070}
+.execution table{width:100%;table-layout:fixed;text-align:left;font-size:14px;border-collapse:collapse;overflow-wrap:anywhere}
+.execution th,.execution td{padding:10px 5px;border-bottom:1px solid #e3ece9}
+.execution thead{background:#edf4f2}
+.execution .changed{background:#fff0ce}
+.execution .card>a,.execution label select{margin-top:12px}
+.execution .card>a{width:fit-content}
+@media(max-width:860px){.execution .columns{grid-template-columns:1fr}}

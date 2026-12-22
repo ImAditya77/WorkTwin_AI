@@ -4,11 +4,13 @@ import {ArrowUpRight, FileText, Layers, Search, Download} from 'lucide-react'
 import './style.css'
 import Recorder from './Recorder'
 import Studio from './Studio'
+import Runs from './Runs'
 
 function Library(){
   const [route,navigate]=useState(location.hash)
   const record=route==='#record'
   const studio=route.startsWith('#studio')
+  const runs=route==='#runs'
   const [files,setFiles]=useState<string[]>([])
   const [query,setQuery]=useState('')
   const [selected,select]=useState('')
@@ -27,8 +29,8 @@ function Library(){
   },[])
   const matches=files.filter(f=>f.toLowerCase().includes(query.toLowerCase()))
   return <>
-    <nav><strong><Layers/>WorkTwin AI</strong><div className="tabs"><a href="#library" aria-current={!record&&!studio}>Invoice library</a><a href="#record" aria-current={record}>Demonstrations</a><a href="#studio" aria-current={studio}>Workflow studio</a></div></nav>
-    {studio?<Studio key={route} files={files} initial={selected}/>:record?<Recorder/>:<main><header><div><small>DEVELOPMENT SET</small><h1>Invoice library</h1></div>
+    <nav><strong><Layers/>WorkTwin AI</strong><div className="tabs"><a href="#library" aria-current={!record&&!studio&&!runs}>Invoice library</a><a href="#record" aria-current={record}>Demonstrations</a><a href="#studio" aria-current={studio}>Workflow studio</a><a href="#runs" aria-current={runs}>Run invoice</a></div></nav>
+    {runs?<Runs files={files} initial={selected}/>:studio?<Studio key={route} files={files} initial={selected}/>:record?<Recorder/>:<main><header><div><small>DEVELOPMENT SET</small><h1>Invoice library</h1></div>
       <a className="portal" href="http://127.0.0.1:8001/" target="_blank" rel="noreferrer">Open test portal <ArrowUpRight size={18}/></a>
     </header>
     {files.length?<article>

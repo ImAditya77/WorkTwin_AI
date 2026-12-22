@@ -10,7 +10,7 @@ type Library={labels:Fields,hosted:boolean,versions:Version[]}
 type Preview={fields:Fields,issues:string[]}
 const versionKey=(v:Version)=>v.id+'/'+v.version
 
-async function request(path:string,body?:unknown){
+export async function request(path:string,body?:unknown){
   const response=await fetch('/api/'+path,body===undefined?{cache:'no-store'}:
     body instanceof FormData?{method:'POST',body}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   const data=await response.json()
@@ -97,7 +97,7 @@ function Editor({current,latest,labels,values,save,busy}:{current:Version,latest
     <p>Require one saved record matching the invoice. Pause on uncertainty.</p>
     {!latest?<p>Historical version · Read only</p>:edited?
       <button className="portal" disabled={busy||!name.trim()} onClick={()=>save(versionKey(current)+'/edit',{name,order})}>Save revised draft</button>:
-      current.state==='approved'?<strong className="valid"><ShieldCheck/>Approved workflow</strong>:<>
+      current.state==='approved'?<><strong className="valid"><ShieldCheck/>Approved workflow</strong><a href="#runs">Run invoice →</a></>:<>
       <label className="confirm"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/>I reviewed the mappings and permissions.</label>
       <button className="portal" disabled={!confirmed||busy} onClick={()=>save(versionKey(current)+'/approve',{approve:true})}>Approve workflow</button></>}
   </div>
