@@ -1,4 +1,5 @@
 import json
+from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
 
@@ -22,7 +23,17 @@ def create_app(path="artifacts/portal.sqlite"):
         conn.exec_driver_sql("""CREATE TABLE IF NOT EXISTS invoices (
             id TEXT PRIMARY KEY, vendor TEXT, number TEXT, payload TEXT,
             approved_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE(vendor, number))""")
-    app = FastAPI(title="WorkTwin test ledger", docs_url=None, redoc_url=None)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        try:
+            yield
+        finally:
+            db.dispose()
+
+    app = FastAPI(
+        title="WorkTwin test ledger", docs_url=None, redoc_url=None, lifespan=lifespan
+    )
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
     )

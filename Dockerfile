@@ -11,7 +11,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     PLAYWRIGHT_BROWSERS_PATH=/opt/browsers \
     WORKTWIN_CONTAINER=1 WORKTWIN_HEADLESS=1
 COPY pyproject.toml uv.lock ./
-RUN pip install --no-cache-dir uv==0.14.0 \
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
+    && pip install --no-cache-dir uv==0.14.0 \
     && uv sync --locked --no-dev --no-cache --python /usr/local/bin/python \
     && .venv/bin/python -m playwright install --with-deps --only-shell chromium \
     && useradd -m -u 10001 operator \
