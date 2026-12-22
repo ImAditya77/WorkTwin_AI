@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · Ledger</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f5;color:#173039;font:16px system-ui}
+nav,header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{background:#123b3b;color:white;padding:20px 7%}nav a{color:white;font-weight:700;font-size:21px}
+a{text-decoration:none;color:#076557}main{width:min(850px,92%);margin:48px auto}
+section{background:white;border:1px solid #d9e2df;border-radius:14px;padding:26px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:22px}
+label,small{display:block;color:#526768;font-size:14px}input,select{display:block;width:100%;padding:11px;border:1px solid #abbdbb;border-radius:6px;margin-top:6px;font:inherit;color:#132a2e;background:white}
+button,.primary{padding:12px 16px;background:#087363;color:white;font:600 15px system-ui;border:none;border-radius:7px;cursor:pointer}
+.secondary{background:#eaf1ef;color:#24534c}footer{margin-top:28px;justify-content:flex-end}
+.row{padding:18px 0;border-bottom:1px solid #edf1ef}p[role]{color:#9e2c17}b{overflow-wrap:anywhere}
+</style>
+<nav><a href="/">▥ &nbsp; Ledger</a><span>Simulation &nbsp; / &nbsp; Test operator</span></nav>
+<main><header><h1>{{ title }}</h1>{% if rows is defined %}<a class="primary" href="/new">+ New invoice</a>{% else %}<a href="/">All invoices</a>{% endif %}</header>
+<section>
+{% if rows is defined %}
+<small>{{ rows|length }} saved</small>
+{% for id,r in rows %}<a class="row" href="/invoices/{{ id }}"><b>{{ r.invoice_number }}</b>{{ r.vendor }}<span>{{ r.currency }} {{ r.total }}</span></a>
+{% else %}<p>No invoices yet. Create an invoice using synthetic data.</p>{% endfor %}
+{% elif title == 'New invoice' %}
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form action="/review" method="post"><div class="grid">
+{% for k,label in labels.items() %}
+<label>{{ label }}
+{% if k=='currency' %}<select name="currency">{% for code in ['INR','USD','EUR'] %}<option {% if values.get(k)==code %}selected{% endif %}>{{ code }}</option>{% endfor %}</select>
+{% else %}<input name="{{ k }}" value="{{ values.get(k,'') }}" {% if k.endswith('_date') %}type="date"{% elif k in ['subtotal','tax','total'] %}type="number" step="0.01" min="0"{% endif %} {% if loop.index<=8 %}required{% else %}placeholder="Optional"{% endif %}>
+{% endif %}</label>{% endfor %}</div>
+<footer><a href="/">Cancel</a><button>Review invoice</button></footer></form>
+{% else %}
+{% if record_id %}<small>Record {{ record_id }}</small>{% endif %}
+{% for k,label in labels.items() %}<div class="row"><span>{{ label }}</span><b>{{ values[k] or '—' }}</b></div>{% endfor %}
+{% if key %}<form method="post" action="/decision"><input type="hidden" name="draft_id" value="{{ key }}"><footer>
+{% for action in ['cancel','reject','edit','approve'] %}<button class="{{ 'primary' if action=='approve' else 'secondary' }}" name="decision" value="{{ action }}">{{ 'Approve and submit' if action=='approve' else action.title() }}</button>{% endfor %}
+</footer></form>{% endif %}
+{% endif %}</section></main></html>
