@@ -1,0 +1,18 @@
+.tabs,.choices{display:flex;gap:14px;flex-wrap:wrap}
+.tabs a{color:#bad1cd;padding:8px;font-size:14px}
+.tabs a[aria-current=true]{color:white;box-shadow:0 2px #71dfba}
+.demos .panel,.demos button.entry{background:white;border:1px solid #d7e1e0;margin:22px 0;padding:26px;border-radius:14px}
+.demos button{width:auto;text-align:left}
+.demos button:hover{background:#e2efeb;color:#18584e}
+.demos button:disabled{opacity:.48;cursor:default}
+.demos button.portal{background:#076856;color:white}
+.demos .stop{color:white;background:#a53029}
+.demos .list button,.demos button.entry{width:100%}
+.demos label{border:none;padding:12px 0 22px}
+.demos input{width:18px;height:18px;accent-color:#076856}
+.demos p{line-height:1.6;max-width:76ch;color:#435d60}
+.demos p[role=alert]{color:#a53029}
+.demos img{display:block;width:100%;border-block:1px solid #d7e1e0}
+.demos section{min-width:0}
+.demos section p{margin:14px 20px}
+.demos h2{margin-top:36px;font-size:19px}

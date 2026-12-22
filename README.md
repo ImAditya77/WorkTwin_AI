@@ -1,6 +1,6 @@
 # WorkTwin AI
 
-Phase 1 provides a searchable synthetic PDF library and a separate local test ledger. Use only synthetic data. The portal simulates an operator session. It has no real authentication. Demonstration capture, AI, automation policy, durable approvals and run audits are later milestones.
+The local workspace provides a synthetic PDF library, a separate test ledger and a consent-based demonstration recorder. Use only synthetic data. The portal simulates a single operator and has no real authentication. Keep both servers bound to loopback. AI workflow generation, automation policy, durable approvals and run audits are later milestones.
 
 ## Run on Windows
 
@@ -17,6 +17,18 @@ From the repository root, start these commands in separate PowerShell terminals 
 Open [Invoice library](http://127.0.0.1:8000), select a sample, and open the [test portal](http://127.0.0.1:8001). Enter the fields manually and review. Use Edit to revise, Reject or Cancel to discard, or Approve and submit to save. Open All invoices to inspect the saved record. Stop each server with Ctrl+C.
 
 Only approved records persist in artifacts/portal.sqlite. Pending drafts are in memory and expire on restart. Amounts use exact two-decimal equality. Vendor and invoice number uniqueness ignores case and repeated whitespace.
+
+## Record a demonstration
+
+Use one dashboard server process, the ledger on port 8001, and installed Google Chrome. The test suite uses Playwright headless Chromium.
+
+1. Open a sample in the library and keep the PDF handy. Go to [Demonstrations](http://127.0.0.1:8000/#record), read the notice, tick consent and start recording.
+2. Use only the new Chrome window. Click New invoice, fill the form and review it. Tab out of each field to commit the change. You can stop at review or explicitly approve a simulated submission. A submitted ledger record survives discarding the recording.
+3. Stop in the dashboard or close the recording window. Closing the dashboard alone does not stop the separate recorder. It stops after ten minutes or 200 events.
+4. Inspect steps individually or play the timeline. Playback never submits anything. Checkpoints show page entry, with dynamic regions hidden. Fast navigation can skip a checkpoint. Each trace has at most 12 images.
+5. Discard to clear the in-memory trace, or save a local JSON file under artifacts/demonstrations. Reopen a saved trace from the dashboard. Saved files remain until manually deleted. Restarting the dashboard server clears unsaved traces.
+
+The recorder accepts known portal routes and collects timestamps, page names, recognized button and link actions, field identifiers, roles and labels. It omits typed values, raw HTML, URL parameters, hidden IDs and credentials. Screenshot masking is specific to the supplied test ledger. Recheck it before changing portal markup. No model or remote storage is used.
 
 ## Fresh setup
 
@@ -41,4 +53,4 @@ Generation replaces the numbered sample PDFs and evaluation labels. The library 
 .\.venv\Scripts\ruff.exe check apps scripts tests worktwin
 ```
 
-The fixed Playwright test uses a temporary ledger and known synthetic input. It simulates the operator decision for testing and compares the read-only saved record with the fixture. This measures portal behavior only. See the [requirements](docs/mvp-requirements.md) and [technical plan](docs/technical-plan.md) for the full evaluation scope.
+Build the frontend before running tests. The baseline uses a temporary ledger and known synthetic input. It simulates the operator decision for testing and compares the read-only saved record with the fixture. Recorder tests cover consent, scope, masking, lifecycle and playback. See the [requirements](docs/mvp-requirements.md) and [technical plan](docs/technical-plan.md) for the full evaluation scope.
