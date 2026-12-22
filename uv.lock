@@ -659,6 +659,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "faker" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "jinja2" },
     { name = "pdfplumber" },
     { name = "playwright" },
@@ -671,7 +672,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -680,6 +680,7 @@ dev = [
 requires-dist = [
     { name = "faker" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "jinja2" },
     { name = "pdfplumber" },
     { name = "playwright" },
@@ -692,7 +693,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "httpx" },
     { name = "pytest" },
     { name = "ruff" },
 ]

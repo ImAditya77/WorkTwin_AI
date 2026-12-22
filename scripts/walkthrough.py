@@ -23,7 +23,18 @@ def record(url, output):
         )
         page = context.new_page()
         page.set_default_timeout(15000)
+        page.set_content("""<style>
+          body{display:grid;place-content:center;height:100vh;margin:0;background:#103634;
+               color:#f3fff8;font:24px system-ui}
+          h1{font-size:72px;letter-spacing:-3px;margin:8px 0}
+          b{color:#7ce7c2;letter-spacing:3px;font-size:18px}
+          p{color:#d1e9df}
+          </style><b>WORKTWIN AI &nbsp; / &nbsp; PRODUCT DEMO</b>
+          <h1>From invoice to verified record</h1>
+          <p>Scripted walkthrough with synthetic data and simulated approvals</p>""")
+        page.wait_for_timeout(2300)
         page.goto(url + "/#record")
+        page.add_style_tag(content=".rail .external,.rail .operator{visibility:hidden}")
 
         def click(name):
             page.get_by_role("button", name=name, exact=True).click()
