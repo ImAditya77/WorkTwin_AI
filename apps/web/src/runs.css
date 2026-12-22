@@ -7,6 +7,12 @@
 .execution th,.execution td{padding:10px 5px;border-bottom:1px solid #e3ece9}
 .execution thead{background:#edf4f2}
 .execution .changed{background:#fff0ce}
+.execution .exception{border-top:1px solid #d7e1e0;padding:20px 0;overflow-wrap:anywhere}
+.execution .exception h3{margin-top:8px}
+.execution .checks{padding:14px 0;overflow-wrap:anywhere}
+.execution .checks h3{margin-top:0}
+.execution .checks summary{cursor:pointer;color:#086350;font-weight:600;padding:10px 0}
+.execution .checks details{border-top:1px solid #e3ece9}
 .execution .card>a,.execution label select{margin-top:12px}
 .execution .card>a{width:fit-content}
 @media(max-width:860px){.execution .columns{grid-template-columns:1fr}}

@@ -50,7 +50,19 @@ The operator must opt in before generating a hosted proposal. A request sends th
 2. Start the run. A fresh headless Chromium context opens the fixed local invoice form, enters the fields in workflow order and requests review. Follow progress in the execution log. Only one invoice runs at a time.
 3. At review, open the original PDF and compare the extracted and ledger values. The dashboard highlights differences. Reloading the page reconnects to the current run. Leaving the dashboard open or closing it never grants approval.
 4. Choose Edit to end the current attempt and prepare corrected input for a fresh run. Reject and Cancel stop before submission. Approve and submit authorizes one write for this review only. Once dispatch begins, cancellation cannot reverse it.
-5. WorkTwin rechecks the review and reads the saved record through the ledger's read-only endpoint. Completion requires an exact match. A duplicate, ambiguity, interruption or uncertain outcome pauses the run. Inspect the ledger before starting another run. Automatic resumption and advanced recovery are deferred.
+5. WorkTwin rechecks the review and reads the saved record through the ledger's read-only endpoint. Completion requires an exact match. Open Verification evidence to compare expected and saved fields. The portal enforces uniqueness on normalized vendor and invoice number.
+
+### Verification and recovery
+
+WorkTwin recognizes a fixed list of alternative field labels, reordered review rows and the alternative review button Check invoice. A field must match a single known label, field name and control type. The final submit button still requires its original accessible name and action.
+
+Review exceptions appears on Run invoice when a run pauses. Inspect the reason and ledger before choosing a recovery action.
+
+- **Resume with fresh review** is available for recoverable pre-dispatch failures. WorkTwin revalidates the original PDF, fields and approved workflow, opens a new browser and refills the form. Earlier approvals are invalidated. The same run retains its action and automated time budgets. At most two operator resumes are allowed.
+- **Recheck saved record** performs a read-only lookup using the record ID stored before dispatch. This is the only recovery action after a possible write. An unavailable or mismatched record remains paused. A new attempt for that vendor and invoice number is blocked while the result is unresolved.
+- **Inspect ledger** is the manual path for duplicates, blocked actions and exhausted budgets. Never assume a timeout means a write failed. Old interrupted runs without an identifier may require manual investigation.
+
+The report includes recovery events and verification attempts with timestamps, HTTP status when available, expected and saved values, and field differences. A dashboard restart never automatically repeats a submission. Finish pending approvals before restarting when possible. Run only one dashboard process against a given checkpoint database.
 
 The executor allows up to 40 browser steps, two retries on safe field timeouts, ten seconds per element and 120 seconds of automated work excluding the human decision. Submission is never retried. The executor uses no model calls. The local artifacts/runs.sqlite database retains synthetic PDFs, validated and extracted fields, decision evidence and timestamped checkpoints. Download the latest JSON report from the execution log or access a specific run at /api/runs/{run_id}. The servers do not implement multi-user access control or automatic data expiry.
 

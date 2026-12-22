@@ -1,5 +1,7 @@
 import asyncio
 import json
+import os
+from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -16,7 +18,10 @@ from worktwin.planner.invoice import steps
 from worktwin.schemas.invoice import Invoice
 
 router = APIRouter(prefix="/api/runs", dependencies=[Depends(demos.check_origin)])
-runs = Runs("artifacts/runs.sqlite")
+runs = Runs(
+    Path(os.getenv("WORKTWIN_RUN_DIR", "artifacts")) / "runs.sqlite",
+    recover_on_open=False,
+)
 
 
 @router.get("")
@@ -40,6 +45,28 @@ async def live():
     )
 
 
+@router.get("/paused")
+def exceptions():
+    return [
+        {
+            k: item.get(k)
+            for k in (
+                "id",
+                "name",
+                "version",
+                "failure",
+                "recovery",
+                "pause_id",
+                "fields",
+                "events",
+                "evidence",
+                "record_id",
+            )
+        }
+        for item in runs.paused()
+    ]
+
+
 @router.get("/{key}")
 def report(key: UUID):
     data = runs.read(key.hex)
@@ -60,13 +87,7 @@ def source(key: UUID):
     )
 
 
-@router.post("")
-def start(
-    file: UploadFile,
-    workflow: Annotated[UUID, Form()],
-    version: Annotated[int, Form()],
-    fields: Annotated[str, Form()],
-):
+def approved(workflow, version, verify_only=False):
     with studio.engine.connect() as db:
         row = db.execute(
             text(
@@ -77,8 +98,48 @@ def start(
     if not row:
         raise HTTPException(409, "Select an approved workflow version.")
     snapshot = studio.render(row)
-    if snapshot["steps"] != steps(snapshot["plan"]):
+    if not verify_only and snapshot["steps"] != steps(snapshot["plan"]):
         raise HTTPException(409, "Workflow policy changed. Create a new draft.")
+    return snapshot
+
+
+class Recovery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["resume", "verify"]
+    pause_id: UUID
+
+
+@router.post("/{key}/recover")
+def recover(key: UUID, body: Recovery):
+    data = report(key)
+    snapshot = approved(UUID(data["workflow"]), data["version"], body.mode == "verify")
+    if body.mode == "resume":
+        try:
+            checked = Invoice.model_validate(data["fields"]).values_for_form()
+            if (
+                checked != data["fields"]
+                or extract(runs.source(key.hex))["fields"] != data["extracted"]
+            ):
+                raise ValueError("Changed input")
+        except Exception as exc:
+            raise HTTPException(
+                409, "Checkpoint source or validated fields changed."
+            ) from exc
+    try:
+        runs.recover(key.hex, body.pause_id.hex, body.mode, snapshot)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return {"id": key.hex}
+
+
+@router.post("")
+def start(
+    file: UploadFile,
+    workflow: Annotated[UUID, Form()],
+    version: Annotated[int, Form()],
+    fields: Annotated[str, Form()],
+):
+    snapshot = approved(workflow, version)
     pdf = file.file.read(LIMIT + 1)
     try:
         original = extract(pdf)["fields"]

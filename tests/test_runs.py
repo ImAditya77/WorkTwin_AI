@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from fastapi.responses import JSONResponse, Response
 from playwright.sync_api import expect, sync_playwright
 from test_baseline import serve
 from test_studio import EVENTS
@@ -36,7 +37,12 @@ def test_checkpoint_limits_and_restart(tmp_path):
 
 
 @pytest.fixture
-def sandbox(tmp_path, monkeypatch):
+def scenario():
+    return {}
+
+
+@pytest.fixture
+def sandbox(tmp_path, monkeypatch, scenario):
     db = studio.database(tmp_path / "workflow.sqlite")
     monkeypatch.setattr(studio, "engine", db)
     key = uuid4().hex
@@ -45,7 +51,29 @@ def sandbox(tmp_path, monkeypatch):
     studio.append(key, 2, "approved", plan)
     row = generate(tmp_path, 1)[0]
     pdf = (tmp_path / row["file"]).read_bytes()
-    with serve(create_app(tmp_path / "ledger.sqlite")) as ledger:
+    portal = create_app(tmp_path / "ledger.sqlite")
+
+    @portal.middleware("http")
+    async def perturb(request, call_next):
+        result = await call_next(request)
+        path = request.url.path
+        if path == "/decision":
+            scenario["writes"] = scenario.get("writes", 0) + 1
+            if scenario.get("lost"):
+                return Response(status_code=503)
+        if path.startswith("/records/") and scenario.get("offline"):
+            return Response(status_code=503)
+        if path.startswith("/records/") and scenario.get("mismatch"):
+            return JSONResponse(row["expected"] | {"total": "0.00"})
+        replacements = scenario.get("replacements", {})
+        if replacements and path in {"/new", "/review"}:
+            body = b"".join([part async for part in result.body_iterator])
+            for old, new in replacements.items():
+                body = body.replace(old.encode(), new.encode())
+            return Response(body, media_type="text/html")
+        return result
+
+    with serve(portal) as ledger:
         local = Runs(tmp_path / "audit.sqlite", ledger)
         monkeypatch.setattr(runs, "runs", local)
         with (
@@ -56,6 +84,28 @@ def sandbox(tmp_path, monkeypatch):
         ):
             yield client, ledger, key, pdf, row["expected"]
     db.dispose()
+
+
+def test_mismatch_panel(sandbox, scenario):
+    client, *_ = sandbox
+    scenario.update(mismatch=True)
+    assert begin(sandbox).is_success
+    assert approve(client, wait(client, "awaiting_approval")).is_success
+    paused = wait(client, "paused")
+    assert paused["failure"] == "mismatch"
+    assert paused["evidence"][0]["differences"] == ["total"]
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page()
+        page.goto(str(client.base_url).rstrip("/") + "/#runs")
+        expect(page.get_by_text("Record differs", exact=False)).to_be_visible()
+        expect(page.locator("td.changed")).to_have_text("0.00")
+        scenario["mismatch"] = False
+        page.get_by_role("button", name="Recheck saved record").click()
+        expect(page.get_by_text("Saved record verified")).to_be_visible()
+        expect(page.get_by_text("All fields match", exact=False)).to_be_visible()
+        assert scenario["writes"] == 1
+        browser.close()
 
 
 def test_operator_screen(sandbox):
@@ -104,6 +154,106 @@ def wait(client, state):
             break
         time.sleep(0.08)
     pytest.fail(str(data["events"][-3:]))
+
+
+def begin(sandbox):
+    client, _, key, pdf, fields = sandbox
+    return client.post(
+        "/api/runs",
+        files={"file": ("invoice.pdf", pdf)},
+        data={"workflow": key, "version": 2, "fields": json.dumps(fields)},
+    )
+
+
+def recover(client, data, mode):
+    return client.post(
+        "/api/runs/" + data["id"] + "/recover",
+        json={"pause_id": data["pause_id"], "mode": mode},
+    )
+
+
+def approve(client, data):
+    return client.post(
+        "/api/runs/" + data["id"] + "/decision",
+        json={"choice": "approve", "review": data["review"]},
+    )
+
+
+def test_recover_renamed_fields_and_lost_receipt(sandbox, scenario):
+    client, ledger, *_ = sandbox
+    scenario.update(
+        replacements={
+            "Vendor name": "Supplier name",
+            "Review invoice": "Check invoice",
+        },
+        lost=True,
+    )
+    assert begin(sandbox).is_success
+    data = wait(client, "awaiting_approval")
+    assert any("Supplier name" in e["message"] for e in data["events"])
+    assert approve(client, data).is_success
+    done = wait(client, "completed")
+    assert not done["confirmation"]
+    assert done["evidence"][0]["status"] == "matched"
+    assert scenario["writes"] == 1 and "1 saved" in client.get(ledger).text
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"Review invoice": "Proceed"}, "review_control"),
+        ({'name="vendor"': 'name="vendor_other"'}, "missing_control"),
+        ({"</label>": "</label><input name='vendor'>"}, "ambiguous_control"),
+    ],
+)
+def test_control_recovery(sandbox, scenario, change, reason):
+    client, *_ = sandbox
+    scenario["replacements"] = change
+    assert begin(sandbox).is_success
+    paused = wait(client, "paused")
+    assert paused["failure"] == reason
+    assert not scenario.get("writes")
+    scenario.clear()
+    assert recover(client, paused, "resume").is_success
+    assert recover(client, paused, "resume").status_code == 409
+    data = wait(client, "awaiting_approval")
+    assert data["actions"] > paused["actions"]
+    assert approve(client, data).is_success
+    assert wait(client, "completed")["id"] == paused["id"]
+
+
+def test_new_approval_after_control_change(sandbox, scenario):
+    client, *_ = sandbox
+    scenario["replacements"] = {"Approve and submit": "Save now"}
+    assert begin(sandbox).is_success
+    first = wait(client, "awaiting_approval")
+    assert approve(client, first).is_success
+    paused = wait(client, "paused")
+    assert paused["failure"] == "submit_control"
+    scenario.clear()
+    assert recover(client, paused, "resume").is_success
+    second = wait(client, "awaiting_approval")
+    assert second["review"] != first["review"]
+    assert approve(client, first).status_code == 409
+    assert approve(client, second).is_success
+    wait(client, "completed")
+    assert scenario["writes"] == 1
+
+
+def test_uncertain_submission(sandbox, scenario):
+    client, *_ = sandbox
+    scenario.update(offline=True, lost=True)
+    assert begin(sandbox).is_success
+    assert approve(client, wait(client, "awaiting_approval")).is_success
+    pending = wait(client, "paused")
+    assert pending["recovery"] == "verify"
+    assert pending["evidence"][0]["http_status"] == 503
+    assert begin(sandbox).status_code == 409
+    assert recover(client, pending, "resume").status_code == 409
+    scenario["offline"] = False
+    assert recover(client, pending, "verify").is_success
+    final = wait(client, "completed")
+    assert len(final["evidence"]) == 2 and scenario["writes"] == 1
 
 
 def test_gates(sandbox):

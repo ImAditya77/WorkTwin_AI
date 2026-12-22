@@ -4,17 +4,13 @@ import time
 from urllib.parse import parse_qs
 from uuid import UUID
 
-import httpx
 from playwright.sync_api import Error, sync_playwright
 from playwright.sync_api import TimeoutError as BrowserTimeout
 
+from worktwin.recovery.controls import Pause, resolve_field, review_values
 from worktwin.schemas.invoice import LABELS
 
 PORTAL = "http://127.0.0.1:8001"
-
-
-class Pause(Exception):
-    pass
 
 
 class Ledger:
@@ -26,7 +22,8 @@ class Ledger:
         self.permit = None
         self.blocked = False
         self.posted = False
-        self.deadline = time.monotonic() + 120
+        self.deadline = time.monotonic() + 120 - job.data.get("elapsed", 0)
+        self.confirmation = False
 
     def check(self):
         if self.job.cancelled:
@@ -35,7 +32,7 @@ class Ledger:
             raise Pause("Unexpected browser action or dialog blocked.")
         left = self.deadline - time.monotonic()
         if left <= 0:
-            raise Pause("Automated time budget exhausted.")
+            raise Pause("Automated time budget exhausted.", "budget_exhausted")
         return min(10000, max(1, int(left * 1000)))
 
     def guard(self, route):
@@ -56,7 +53,7 @@ class Ledger:
             ) == {k: [v] for k, v in body.items()}:
                 self.permit = None
                 if path == "/decision":
-                    if not self.job.authorize_write():
+                    if not self.job.authorize_write(self.key):
                         route.abort()
                         return
                     self.posted = True
@@ -74,6 +71,7 @@ class Ledger:
                         and response.headers.get("location")
                         == f"/invoices/{self.key}?saved=1"
                     ):
+                        self.confirmation = True
                         route.fulfill(
                             status=200,
                             content_type="text/plain",
@@ -108,15 +106,11 @@ class Ledger:
             )
             try:
                 form = self.page.locator('form[action="/review"]')
-                field = (
-                    form.get_by_role("combobox", name="Currency", exact=True)
-                    if key == "currency"
-                    else form.get_by_label(LABELS[key], exact=True)
-                )
-                if field.get_attribute("name") != key or field.get_attribute(
-                    "type"
-                ) in {"hidden", "password"}:
-                    raise Pause("Field identity changed.")
+                field, label = resolve_field(form, key)
+                if label != LABELS[key]:
+                    self.job.log(
+                        "running", f"Matched approved label {label} for {LABELS[key]}"
+                    )
                 if key == "currency":
                     field.select_option(value, timeout=self.check())
                 else:
@@ -124,23 +118,31 @@ class Ledger:
                 return
             except BrowserTimeout:
                 if attempt == 2:
-                    raise Pause("A required field did not become available.") from None
+                    raise Pause(
+                        "A required field did not become available.",
+                        "field_timeout",
+                        True,
+                    ) from None
 
     def review(self):
         self.action("Compare ledger review with validated fields", "/review")
         if self.page.locator("[role=alert]").count():
+            if (
+                self.page.locator("[role=alert]")
+                .first.inner_text()
+                .startswith("Duplicate invoice")
+            ):
+                raise Pause(
+                    "Duplicate invoice. Inspect the existing ledger record.",
+                    "duplicate",
+                )
             raise Pause(
-                "Ledger declined review. Check for an existing vendor and invoice number."
+                "Ledger rejected the form. Review invoice values.", "validation_failed"
             )
         rows = self.page.locator("section .row")
         labels = rows.locator("span").all_text_contents()
         values = rows.locator("b").all_text_contents()
-        if labels != list(LABELS.values()) or len(values) != len(labels):
-            raise Pause("Unexpected review fields.")
-        actual = {
-            k: "" if v == "—" and not self.fields[k] else v
-            for k, v in zip(LABELS, values, strict=True)
-        }
+        actual = review_values(labels, values, self.fields)
         draft = self.page.locator(
             'form[action="/decision"] input[name=draft_id]'
         ).input_value(timeout=self.check())
@@ -149,7 +151,7 @@ class Ledger:
             or (self.key and self.key != draft)
             or actual != self.fields
         ):
-            raise Pause("Review changed. No submission authorized.")
+            raise Pause("Review changed. No submission authorized.", "review_changed")
         self.key = draft
         return actual
 
@@ -173,7 +175,15 @@ class Ledger:
             self.fill(key)
         self.action("Request ledger review", "/new")
         self.permit = ("POST", "/review", self.fields)
-        self.page.get_by_role("button", name="Review invoice", exact=True).click()
+        form = self.page.locator('form[action="/review"]')
+        button = form.get_by_role("button", name="Review invoice", exact=True)
+        alternative = form.get_by_role("button", name="Check invoice", exact=True)
+        if button.count() + alternative.count() != 1:
+            raise Pause("Review button missing or ambiguous.", "review_control", True)
+        if not button.count():
+            self.job.log("running", "Matched approved alternative Check invoice")
+            button = alternative
+        button.click()
         actual = self.review()
         start = time.monotonic()
         if not self.job.wait_for_decision(actual):
@@ -186,7 +196,14 @@ class Ledger:
             "/decision",
             {"decision": "approve", "draft_id": self.key},
         )
-        self.page.get_by_role("button", name="Approve and submit", exact=True).click()
+        submit = self.page.get_by_role("button", name="Approve and submit", exact=True)
+        if submit.count() != 1 or submit.get_attribute("value") != "approve":
+            raise Pause(
+                "Submission control changed. A fresh review is required.",
+                "submit_control",
+                True,
+            )
+        submit.click()
         if not self.posted:
             raise Pause("Submission was blocked.")
 
@@ -208,27 +225,21 @@ class Ledger:
             if not self.posted:
                 if isinstance(exc, Pause):
                     raise
+                if self.blocked:
+                    raise Pause(
+                        "Unexpected navigation or dialog blocked.", "policy_blocked"
+                    ) from exc
                 raise Pause(
-                    "Browser could not confirm a unique, permitted ledger control."
+                    "Browser interrupted before dispatch. Check the test portal.",
+                    "browser_interrupted",
+                    True,
                 ) from exc
         if self.posted:
             self.job.log(
-                "verifying", "Read saved record independently", record_id=self.key
+                "verifying",
+                "Receipt received"
+                if self.confirmation
+                else "Missing confirmation. Reconcile without resubmitting.",
+                confirmation=self.confirmation,
             )
-            try:
-                response = httpx.get(
-                    self.origin + "/records/" + self.key,
-                    timeout=self.check() / 1000,
-                    trust_env=False,
-                )
-                response.raise_for_status()
-                saved = response.json()
-            except (httpx.HTTPError, ValueError, Pause) as exc:
-                raise Pause(
-                    "Submission outcome uncertain. Check saved invoices before any further action."
-                ) from exc
-            if saved != self.fields:
-                raise Pause(
-                    "Saved record mismatch. Review the ledger before continuing."
-                )
-            self.job.log("completed", "Verified every saved field", actual=saved)
+            self.job.verify(self.check() / 1000)

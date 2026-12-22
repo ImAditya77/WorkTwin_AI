@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -8,7 +9,16 @@ from apps.api.demos import router
 from apps.api.runs import router as runs_router
 from apps.api.studio import router as studio_router
 
-app = FastAPI(title="WorkTwin AI")
+
+@asynccontextmanager
+async def lifespan(app):
+    from apps.api import runs
+
+    runs.runs.recover_interruption()
+    yield
+
+
+app = FastAPI(title="WorkTwin AI", lifespan=lifespan)
 app.include_router(router)
 app.include_router(studio_router)
 app.include_router(runs_router)

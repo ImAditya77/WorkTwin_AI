@@ -5,12 +5,29 @@ import './runs.css'
 
 type Fields=Record<string,string>
 type Workflow={id:string,version:number,state:string,plan:{name:string}}
+type Evidence={checked_at:string,record_id:string,status:string,differences:string[],actual?:Fields,http_status?:number,unexpected_fields?:number}
 type Run={id:string,name:string,workflow:string,version:number,state:string,actions:number,
   events:{message:string,at:string}[],fields:Fields,extracted:Fields,portal?:Fields,
-  review?:string,decision?:string,record_id?:string}
+  review?:string,decision?:string,record_id?:string,pause_id?:string,recovery?:string,failure?:string,
+  evidence?:Evidence[],confirmation?:boolean}
 const ended=['paused','completed','rejected','cancelled','failed']
 const key=(v:Workflow)=>v.id+'/'+v.version
 const source=(r:Run)=>'/api/runs/'+r.id+'/source'
+
+function Checks({run,labels}:{run:Run,labels:Fields}){
+  if(!run.evidence?.length)return null
+  return <div className="checks"><h3>Verification evidence</h3>
+    {run.confirmation===false&&<p>Confirmation was missing. WorkTwin checked the ledger without resubmitting.</p>}
+    {run.evidence.slice().reverse().map((check,i)=><details key={i} open={i===0&&check.status==='mismatch'}>
+      <summary>{check.status==='matched'?'All fields match':check.status==='mismatch'?'Record differs':'Record unconfirmed'} · {new Date(check.checked_at).toLocaleTimeString()}</summary>
+      <p>Record {check.record_id} · {check.http_status?'HTTP '+check.http_status:'No response'}</p>
+      {!!check.unexpected_fields&&<p>Unexpected fields · {check.unexpected_fields}</p>}
+      {check.actual&&<table><thead><tr><th>Field</th><th>Expected</th><th>Saved</th></tr></thead>
+        <tbody>{Object.entries(labels).map(([k,label])=><tr key={k}><th>{label}</th><td>{run.fields[k]||'—'}</td>
+          <td className={check.differences.includes(k)?'changed':''}>{check.actual?.[k]??'Missing'}</td></tr>)}</tbody></table>}
+    </details>)}
+  </div>
+}
 
 export default function Runs({files,initial}:{files:string[],initial:string}){
   const [labels,setLabels]=useState<Fields>({})
@@ -26,8 +43,17 @@ export default function Runs({files,initial}:{files:string[],initial:string}){
   const [error,warn]=useState('')
   const [checked,confirm]=useState('')
   const [issues,flag]=useState<string[]>([])
+  const [paused,setPaused]=useState<Run[]>([])
   const active=run&&!ended.includes(run.state)
   const reviewing=run?.state==='awaiting_approval'
+
+  useEffect(()=>{
+    if(!run||active)return
+    let stale=false
+    request('runs/paused').then(items=>{if(!stale)setPaused(items)})
+      .catch(()=>{if(!stale&&run.state==='paused')setPaused([run])})
+    return ()=>{stale=true}
+  },[run,active])
 
   useEffect(()=>{
     request('studio').then(data=>{
@@ -84,6 +110,14 @@ export default function Runs({files,initial}:{files:string[],initial:string}){
     })
   }
 
+  function recover(item:Run){
+    perform(async()=>{
+      await request('runs/'+item.id+'/recover',{pause_id:item.pause_id,mode:item.recovery})
+      confirm('');load(undefined)
+      setRun(await request('runs/'+item.id))
+    })
+  }
+
   return <main className="studio execution">
     <header><div><small>SIMULATED LEDGER</small><h1>Run invoice</h1></div>
       <span className="connection"><Activity size={16}/>{online?'Live updates':'Connecting…'}</span></header>
@@ -118,8 +152,8 @@ export default function Runs({files,initial}:{files:string[],initial:string}){
         <td className={run.extracted[k]!==run.fields[k]?'changed':''}>{(run.portal??run.fields)[k]||'—'}</td></tr>)}</tbody></table>
       {reviewing&&<>
         <p>All portal fields match the validated values. Corrections are highlighted. Approval saves this one invoice.</p>
-        <label className="confirm"><input type="checkbox" checked={checked===run.id} onChange={e=>confirm(e.target.checked?run.id:'')}/>I checked the source and ledger values.</label>
-        <div className="bar"><button className="portal" disabled={busy||!online||checked!==run.id} onClick={()=>decide('approve')}>Approve and submit</button>
+        <label className="confirm"><input type="checkbox" checked={checked===run.review} onChange={e=>confirm(e.target.checked?run.review??'':'')}/>I checked the source and ledger values.</label>
+        <div className="bar"><button className="portal" disabled={busy||!online||checked!==run.review} onClick={()=>decide('approve')}>Approve and submit</button>
         <button disabled={busy} onClick={()=>decide('edit')}>Edit</button>
         <button disabled={busy} onClick={()=>decide('reject')}>Reject</button></div>
       </>}
@@ -132,11 +166,29 @@ export default function Runs({files,initial}:{files:string[],initial:string}){
           <p>{run.fields.invoice_number} · {run.name} v{run.version} · Run {run.id.slice(0,8)}</p>
           {['running','queued','awaiting_approval','approved'].includes(run.state)&&<button disabled={busy} onClick={()=>decide('cancel')}>Cancel run</button>}
           {run.state==='completed'&&<strong className="valid"><CheckCircle2 size={18}/>Saved record verified</strong>}
-          {run.state==='paused'&&<p role="alert">{run.events.at(-1)?.message} Check the ledger before starting another run.</p>}
+          {run.state==='paused'&&<p role="alert">{run.events.at(-1)?.message} <a href="#exceptions" onClick={e=>{e.preventDefault();document.getElementById('exceptions')?.scrollIntoView()}}>Review exceptions ↓</a></p>}
+          {run.state==='completed'&&<Checks run={run} labels={labels}/>}
           {!active&&<a href={'/api/runs/'+run.id} download={'run-'+run.id+'.json'}>Download run report</a>}
           <ol>{run.events.slice().reverse().map((event,i)=><li key={i}><time>{new Date(event.at).toLocaleTimeString()}</time>{event.message}</li>)}</ol>
         </>}
       </div>
+    </div>}
+    {!active&&paused.length>0&&<div className="card" id="exceptions">
+      <h2>Review exceptions</h2>
+      {paused.map(item=><div key={item.id} className="exception">
+        <small>{(item.failure??'Paused').replaceAll('_',' ').toUpperCase()} · {item.id.slice(0,8)}</small>
+        <h3>{item.fields.invoice_number} · {item.fields.vendor}</h3>
+        <p>{item.events.at(-1)?.message}</p>
+        <Checks run={item} labels={labels}/>
+        {item.recovery==='resume'&&<p>After resolving the issue, refill from validated input in a fresh browser. You must review and approve again.</p>}
+        {item.recovery==='verify'&&<p>Only the existing record will be read. No browser actions or submissions will run.</p>}
+        <div className="bar">
+          {['resume','verify'].includes(item.recovery??'')&&<button className="portal" disabled={busy||!online} onClick={()=>recover(item)}>
+            {item.recovery==='verify'?'Recheck saved record':'Resume with fresh review'}</button>}
+          <a href="http://127.0.0.1:8001/" target="_blank" rel="noreferrer">Inspect ledger ↗</a>
+          <a href={'/api/runs/'+item.id} download={'run-'+item.id+'.json'}>Report</a>
+        </div>
+      </div>)}
     </div>}
   </main>
 }
