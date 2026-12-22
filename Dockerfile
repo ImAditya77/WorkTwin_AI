@@ -15,15 +15,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
     && pip install --no-cache-dir uv==0.14.0 \
     && uv sync --locked --no-dev --no-cache --python /usr/local/bin/python \
     && .venv/bin/python -m playwright install --with-deps --only-shell chromium \
-    && useradd -m -u 10001 operator \
-    && mkdir -p artifacts data && chown operator:operator artifacts data
+    && useradd --create-home --user-group --uid 10001 worktwin \
+    && mkdir -p artifacts data && chown worktwin:worktwin artifacts data
 ENV PATH="/opt/worktwin/.venv/bin:${PATH}"
 COPY apps/api/ apps/api/
 COPY apps/mock_portal/ apps/mock_portal/
 COPY worktwin/ worktwin/
 COPY scripts/ scripts/
 COPY --from=web /web/dist/ apps/web/dist/
-USER operator
+USER worktwin
 RUN python -m scripts.generate
 EXPOSE 8000 8001
 HEALTHCHECK --interval=15s --start-period=35s --timeout=10s --retries=4 CMD ["python","-m","scripts.health"]
