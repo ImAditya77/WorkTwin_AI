@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {ArrowUpRight, FileText, Layers, Search, Download,LayoutDashboard,History,Workflow,MonitorPlay,Play,ExternalLink} from 'lucide-react'
+import {ArrowUpRight, FileText, Layers, Search, Download,LayoutDashboard,History,Workflow,MonitorPlay,Play,ExternalLink,ChartColumn} from 'lucide-react'
+import Benchmark from './Benchmark'
 import './style.css'
 import Recorder from './Recorder'
 import Studio from './Studio'
@@ -12,6 +13,7 @@ const links=[
   ['dashboard','Dashboard',LayoutDashboard],['history','Run history',History],
   ['library','Invoice library',FileText],['record','Demonstrations',MonitorPlay],
   ['studio','Workflow studio',Workflow],['runs','Run invoice',Play],
+  ['benchmark','Evaluation',ChartColumn],
 ] as const
 
 function Library(){
@@ -43,7 +45,7 @@ function Library(){
       <a className="external" href="http://127.0.0.1:8001/" target="_blank" rel="noreferrer">Test ledger <ExternalLink size={15}/></a>
       <div className="operator"><b>LO</b><div>Local operator<span>Simulation workspace</span></div></div>
     </nav>
-    {runs?<Runs key={route} files={files} initial={selected}/>:studio?<Studio key={route} files={files} initial={selected}/>:record?<Recorder/>:active!=='library'?<Dashboard history={active==='history'} route={route}/>:<main><header><div><small>DEVELOPMENT SET</small><h1>Invoice library</h1></div>
+    {active==='benchmark'?<Benchmark/>:runs?<Runs key={route} files={files} initial={selected}/>:studio?<Studio key={route} files={files} initial={selected}/>:record?<Recorder/>:active!=='library'?<Dashboard history={active==='history'} route={route}/>:<main><header><div><small>DEVELOPMENT SET</small><h1>Invoice library</h1></div>
       <a className="portal" href="http://127.0.0.1:8001/" target="_blank" rel="noreferrer">Open test portal <ArrowUpRight size={18}/></a>
     </header>
     {files.length?<article>

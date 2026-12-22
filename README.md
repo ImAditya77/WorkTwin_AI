@@ -75,6 +75,24 @@ The report includes recovery events and verification attempts with timestamps, H
 
 The executor allows up to 40 browser steps, two retries on safe field timeouts, ten seconds per element and 120 seconds of automated work excluding the human decision. Submission is never retried. The executor uses no model calls. The local artifacts/runs.sqlite database retains synthetic PDFs, validated and extracted fields, decision evidence and timestamped checkpoints. Download the latest JSON report from the execution log or access a specific run at /api/runs/{run_id}. The servers do not implement multi-user access control or automatic data expiry.
 
+## Evaluate the local executor
+
+Open [Evaluation](http://127.0.0.1:8000/#benchmark) for the published synthetic benchmark. Filter the trial table by executor, scenario, safety cases or failed checks. The snapshot is separate from live dashboard statistics. Read the [evaluation notes](docs/evaluation.md) before interpreting the comparison.
+
+Run the following from the repository root after setup. The benchmark uses fresh local ledgers on temporary loopback ports. Keep the computer available for several minutes while the browser trials run sequentially.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.benchmark
+```
+
+The first line prints the unique output directory under artifacts/benchmarks. Pass that directory to the scorer, replacing RUN_ID below.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.score artifacts/benchmarks/RUN_ID
+```
+
+The scorer writes benchmark.json inside that run directory. A rerun does not replace the published snapshot. To publish a reviewed result locally, copy that JSON to apps/web/public/benchmark.json, update the evaluation notes and rebuild the frontend. Keep generated PDFs, traces and SQLite files outside Git.
+
 ## Fresh setup
 
 Use Python 3.12, uv and Node 22.18 with npm. Vite uses the WebAssembly build of Rollup for Windows compatibility.

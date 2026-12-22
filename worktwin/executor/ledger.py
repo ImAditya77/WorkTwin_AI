@@ -90,6 +90,13 @@ class Ledger:
         limit = self.check()
         if path and self.page.url != self.origin + path:
             raise Pause("Unexpected ledger route.")
+        if (
+            path
+            and self.page.locator(
+                'dialog[open], [role="dialog"]:visible, [role="alertdialog"]:visible'
+            ).count()
+        ):
+            raise Pause("Unexpected dialog. Inspect the ledger.", "unexpected_dialog")
         self.job.action(title)
         self.page.set_default_timeout(limit)
 
