@@ -117,7 +117,8 @@ export default function Studio({files,initial}:{files:string[],initial:string}){
       setLib(library);list(recordings.saved)
       const id=location.hash.split('/')[1]
       choose(recordings.saved.includes(id)?id:recordings.saved[0]??'')
-      select(library.versions[0])
+      const requested=location.hash.split('/').slice(1).join('/')
+      select(library.versions.find((v:Version)=>versionKey(v)===requested)??library.versions[0])
     }).catch(()=>warn('Cannot load the studio. Check the local server.'))
   },[])
   async function save(path:string,body:unknown){

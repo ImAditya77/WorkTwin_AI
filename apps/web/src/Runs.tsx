@@ -60,7 +60,8 @@ export default function Runs({files,initial}:{files:string[],initial:string}){
       setLabels(data.labels)
       const approved=data.versions.filter((v:Workflow)=>v.state==='approved')
       list(approved)
-      if(approved.length)choose(key(approved[0]))
+      const requested=location.hash.split('/').slice(1).join('/')
+      if(approved.length)choose(key(approved.find((v:Workflow)=>key(v)===requested)??approved[0]))
     }).catch(()=>warn('Cannot load workflow versions.'))
     const stream=new EventSource('/api/runs/live')
     stream.onmessage=e=>{setRun(JSON.parse(e.data));connect(true)}

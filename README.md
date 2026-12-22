@@ -14,9 +14,18 @@ From the repository root, start these commands in separate PowerShell terminals 
 .\.venv\Scripts\python.exe -m uvicorn apps.mock_portal.main:create_app --factory --port 8001
 ```
 
-Open [Invoice library](http://127.0.0.1:8000), select a sample, and open the [test portal](http://127.0.0.1:8001). Enter the fields manually and review. Use Edit to revise, Reject or Cancel to discard, or Approve and submit to save. Open All invoices to inspect the saved record. Stop each server with Ctrl+C.
+Open the [dashboard](http://127.0.0.1:8000), select a sample in the [invoice library](http://127.0.0.1:8000/#library), and open the [test portal](http://127.0.0.1:8001). Enter the fields manually and review. Use Edit to revise, Reject or Cancel to discard, or Approve and submit to save. Open All invoices to inspect the saved record. Stop each server with Ctrl+C.
 
 Only approved records persist in artifacts/portal.sqlite. Pending drafts are in memory and expire on restart. Amounts use exact two-decimal equality. Vendor and invoice number uniqueness ignores case and repeated whitespace.
+
+## Dashboard and run history
+
+Dashboard counters use the latest checkpoint per run. Resuming a run or rechecking a saved record does not increase the run count. Verified counts completed runs only. The seven-day chart groups starts by local calendar date and uses current outcomes. The dashboard refreshes every five seconds. Selecting a metric opens filtered history.
+
+- Open a pending approval to compare the invoice and portal fields in Run invoice. This link never approves a submission.
+- The workflows panel opens the latest version of each workflow. Each history row links to the exact version used by that run.
+- [Run history](http://127.0.0.1:8000/#history) supports status filters, pagination and search by invoice number, vendor, workflow name or run ID. Use the arrow in the Audit column to inspect the source PDF, field comparison, decisions, verification checks and event timeline. Download JSON for the structured report. Treat exported reports as local synthetic test data.
+- When a previous server is still handling a review, the new frontend displays a latest-run view until the dashboard server is restarted. Finish the active review before restarting. Do not start a second executor on the same checkpoint database.
 
 ## Record a demonstration
 

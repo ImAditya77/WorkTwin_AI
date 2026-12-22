@@ -1,22 +1,31 @@
 import {useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {ArrowUpRight, FileText, Layers, Search, Download} from 'lucide-react'
+import {ArrowUpRight, FileText, Layers, Search, Download,LayoutDashboard,History,Workflow,MonitorPlay,Play,ExternalLink} from 'lucide-react'
 import './style.css'
 import Recorder from './Recorder'
 import Studio from './Studio'
 import Runs from './Runs'
+import Dashboard from './Dashboard'
+import './shell.css'
+
+const links=[
+  ['dashboard','Dashboard',LayoutDashboard],['history','Run history',History],
+  ['library','Invoice library',FileText],['record','Demonstrations',MonitorPlay],
+  ['studio','Workflow studio',Workflow],['runs','Run invoice',Play],
+] as const
 
 function Library(){
   const [route,navigate]=useState(location.hash)
   const record=route==='#record'
   const studio=route.startsWith('#studio')
-  const runs=route==='#runs'
+  const runs=route.startsWith('#runs')
+  const active=route.slice(1).split('/')[0]||'dashboard'
   const [files,setFiles]=useState<string[]>([])
   const [query,setQuery]=useState('')
   const [selected,select]=useState('')
   const [status,message]=useState('Loading invoices…')
   useEffect(()=>{
-    const onHash=()=>navigate(location.hash)
+    const onHash=()=>{navigate(location.hash);window.scrollTo(0,0)}
     window.addEventListener('hashchange',onHash)
     return ()=>window.removeEventListener('hashchange',onHash)
   },[])
@@ -29,8 +38,12 @@ function Library(){
   },[])
   const matches=files.filter(f=>f.toLowerCase().includes(query.toLowerCase()))
   return <>
-    <nav><strong><Layers/>WorkTwin AI</strong><div className="tabs"><a href="#library" aria-current={!record&&!studio&&!runs}>Invoice library</a><a href="#record" aria-current={record}>Demonstrations</a><a href="#studio" aria-current={studio}>Workflow studio</a><a href="#runs" aria-current={runs}>Run invoice</a></div></nav>
-    {runs?<Runs files={files} initial={selected}/>:studio?<Studio key={route} files={files} initial={selected}/>:record?<Recorder/>:<main><header><div><small>DEVELOPMENT SET</small><h1>Invoice library</h1></div>
+    <nav className="rail"><a className="brand" href="#dashboard"><Layers/>WorkTwin AI</a>
+      <div className="links">{links.map(([id,label,Icon])=><a key={id} href={'#'+id} aria-current={active===id?'page':undefined}><Icon size={18}/>{label}</a>)}</div>
+      <a className="external" href="http://127.0.0.1:8001/" target="_blank" rel="noreferrer">Test ledger <ExternalLink size={15}/></a>
+      <div className="operator"><b>LO</b><div>Local operator<span>Simulation workspace</span></div></div>
+    </nav>
+    {runs?<Runs key={route} files={files} initial={selected}/>:studio?<Studio key={route} files={files} initial={selected}/>:record?<Recorder/>:active!=='library'?<Dashboard history={active==='history'} route={route}/>:<main><header><div><small>DEVELOPMENT SET</small><h1>Invoice library</h1></div>
       <a className="portal" href="http://127.0.0.1:8001/" target="_blank" rel="noreferrer">Open test portal <ArrowUpRight size={18}/></a>
     </header>
     {files.length?<article>
