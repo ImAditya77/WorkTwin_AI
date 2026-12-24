@@ -1,6 +1,6 @@
 import {useState,useEffect} from 'react'
 import {Activity,ArrowRight,CheckCircle2,ShieldCheck} from 'lucide-react'
-import {request} from './Studio'
+import {request,ReviewOption,ReviewResult,type Review} from './Studio'
 import './runs.css'
 
 type Fields=Record<string,string>
@@ -30,6 +30,9 @@ function Checks({run,labels}:{run:Run,labels:Fields}){
 }
 
 export default function Runs({files,initial}:{files:string[],initial:string}){
+  const [provider,setProvider]=useState<string>()
+  const [ai,toggle]=useState(false)
+  const [review,setReview]=useState<Review>()
   const [labels,setLabels]=useState<Fields>({})
   const [plans,list]=useState<Workflow[]>([])
   const [workflow,choose]=useState('')
@@ -57,7 +60,7 @@ export default function Runs({files,initial}:{files:string[],initial:string}){
 
   useEffect(()=>{
     request('studio').then(data=>{
-      setLabels(data.labels)
+      setLabels(data.labels);setProvider(data.provider)
       const approved=data.versions.filter((v:Workflow)=>v.state==='approved')
       list(approved)
       const requested=location.hash.split('/').slice(1).join('/')
@@ -81,7 +84,9 @@ export default function Runs({files,initial}:{files:string[],initial:string}){
       if(input.size>2097152)throw Error('Choose a PDF up to 2 MiB.')
       const form=new FormData()
       form.append('file',input)
+      if(ai&&provider)form.append('ai',provider)
       const result=await request('studio/extract',form)
+      setReview(result.review)
       load(input);show(result.fields);flag(result.issues);validate(!result.issues.length)
     })
   }
@@ -103,6 +108,7 @@ export default function Runs({files,initial}:{files:string[],initial:string}){
       await request('runs/'+run.id+'/decision',{choice,review:run.review??''})
       confirm('')
       if(choice==='edit'){
+        setReview(undefined)
         const blob=await (await fetch(source(run))).blob()
         load(new File([blob],'Reviewed invoice.pdf'))
         choose(run.workflow+'/'+run.version);show(run.fields);validate(false);flag([])
@@ -130,12 +136,13 @@ export default function Runs({files,initial}:{files:string[],initial:string}){
         <label>Approved workflow<select value={workflow} onChange={e=>choose(e.target.value)} disabled={busy}>
           {plans.map(v=><option key={key(v)} value={key(v)}>{v.plan.name} · {v.id.slice(0,6)} · v{v.version}</option>)}</select></label>
         <p>Preview a library invoice or choose a synthetic WorkTwin PDF.</p>
+        <ReviewOption provider={provider} busy={busy} enabled={ai} toggle={toggle}/>
         <div className="bar"><select aria-label="Choose sample" disabled={busy} value={sample||files[0]||''} onChange={e=>{pick(e.target.value);load(undefined)}}>
           {files.map(f=><option key={f}>{f}</option>)}</select>
           <button disabled={busy||!files.length} onClick={()=>preview()}>Preview sample</button></div>
         <input aria-label="Upload run invoice" disabled={busy} type="file" accept="application/pdf" onChange={e=>{const file=e.target.files?.[0];if(file)preview(file);e.target.value=''}}/>
-        {pdf&&<><h3>{pdf.name}</h3><div className="fields">{Object.entries(labels).map(([k,label])=><label key={k}>{label}
-          <input disabled={busy} value={fields[k]??''} onChange={e=>{show({...fields,[k]:e.target.value});validate(false);flag([])}}/></label>)}</div>
+        {pdf&&<><h3>{pdf.name}</h3><ReviewResult review={review}/><div className="fields">{Object.entries(labels).map(([k,label])=><label key={k}>{label}
+          <input disabled={busy} value={fields[k]??''} onChange={e=>{setReview(undefined);show({...fields,[k]:e.target.value});validate(false);flag([])}}/></label>)}</div>
           {issues.map((msg,i)=><p role="alert" key={i}>{msg}</p>)}
           {valid?<><strong className="valid"><ShieldCheck size={18}/>Invoice validated</strong>
           <p>Chromium will fill the form and stop for your approval. The PDF and run log stay on this computer.</p>

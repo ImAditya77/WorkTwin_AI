@@ -7,7 +7,7 @@ flowchart TD
     UI["React dashboard · 8000"] --> API["FastAPI control plane"]
     API --> Capture["Consented Chrome recorder"]
     Capture --> Demo["Sanitized demonstration JSON"]
-    Demo --> Plan["Local planner and optional hosted ordering"]
+    Demo --> Plan["Rules and optional local or hosted AI ordering"]
     Plan --> Review["Workflow review and approval"]
     Review --> Versions[("Workflow versions")]
     API --> Parse["PDF extraction and validation"]
@@ -41,7 +41,7 @@ flowchart TD
 ## What the operator approves
 
 1. The operator consents to recording a dedicated portal window. Saved traces omit entered values. The optional scripted sample uses its own throwaway ledger.
-2. An approved workflow fixes the name, field order, permissions and expected result. Edits create a new draft. Optional hosted inference can suggest a permutation of ten field names. The backend constructs the actions.
+2. An approved workflow fixes the name, field order, permissions and expected result. Edits create a new draft. Optional hosted inference can suggest a permutation of ten field names. The local model selects first or last edit order from the trace. An independent opt-in preview classifies the description and selects the payable field. The server checks that selection against the validated total. AI review has no write path to the invoice. The backend constructs the actions.
 3. Each invoice requires a separate decision after the rendered review matches validated values. The worker rechecks the review, consumes the authorization and stores the draft ID before dispatch. This is also the saved record ID.
 4. Verification reads the record by ID and compares all fields. The ledger enforces uniqueness on normalized vendor and invoice number. A missing confirmation does not justify a second write.
 

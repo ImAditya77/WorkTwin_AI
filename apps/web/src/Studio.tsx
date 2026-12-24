@@ -6,8 +6,22 @@ type Fields=Record<string,string>
 type Version={id:string,version:number,state:string,created:string,plan:{
   name:string,order:string[],observed:string[],strategy:string,demo:string,usage:{model?:string,tokens?:number,latency_ms?:number}
 }}
-type Library={labels:Fields,hosted:boolean,versions:Version[]}
-type Preview={fields:Fields,issues:string[]}
+type Library={labels:Fields,provider?:string,versions:Version[]}
+export type Review={category:string,payable:string,usage:{model:string,tokens:number,latency_ms:number}}
+type Preview={fields:Fields,issues:string[],review?:Review}
+
+export function ReviewOption({provider,enabled,toggle,busy}:{provider?:string,enabled:boolean,toggle:(v:boolean)=>void,busy:boolean}){
+  if(!provider)return null
+  return <label className="confirm"><input type="checkbox" disabled={busy} checked={enabled} onChange={e=>toggle(e.target.checked)}/>
+    Send description, subtotal, tax and total to the {provider} AI model on preview.</label>
+}
+
+export function ReviewResult({review}:{review?:Review}){
+  if(!review)return null
+  return <div role="status"><strong>AI suggestion &middot; {review.category}</strong>
+    <p>Payable amount matches {review.payable}. Category is advisory and stays out of the ledger.</p>
+    <small>{review.usage.model} &middot; {review.usage.tokens} tokens &middot; {review.usage.latency_ms} ms</small></div>
+}
 const versionKey=(v:Version)=>v.id+'/'+v.version
 
 export async function request(path:string,body?:unknown){
@@ -18,8 +32,9 @@ export async function request(path:string,body?:unknown){
   return data
 }
 
-function InvoicePreview({labels,files,initial,onPreview}:{labels:Fields,files:string[],initial:string,onPreview:(p:Fields)=>void}){
+function InvoicePreview({provider,labels,files,initial,onPreview}:{provider?:string,labels:Fields,files:string[],initial:string,onPreview:(p:Fields)=>void}){
   const [sample,choose]=useState(initial)
+  const [ai,toggle]=useState(false)
   const [preview,show]=useState<Preview>()
   const [source,setSource]=useState('')
   const [error,warn]=useState('')
@@ -36,6 +51,7 @@ function InvoicePreview({labels,files,initial,onPreview}:{labels:Fields,files:st
         const name=sample||files[0]
         if(file&&file.size>2097152)throw Error('Choose a PDF up to 2 MiB.')
         data.append('file',file??await (await fetch('/samples/'+name)).blob(),file?.name??name)
+        if(ai&&provider)data.append('ai',provider)
         setSource(file?.name??name)
         result=await request('studio/extract',data)
       }
@@ -46,6 +62,7 @@ function InvoicePreview({labels,files,initial,onPreview}:{labels:Fields,files:st
   return <div className="card">
     <h2><FileSearch size={20}/> Invoice preview</h2>
     <p>Choose a sample or upload a synthetic WorkTwin PDF. Files are parsed locally.</p>
+    <ReviewOption provider={provider} busy={busy} enabled={ai} toggle={toggle}/>
     <div className="bar"><select aria-label="Sample invoice" value={sample||files[0]||''} onChange={e=>choose(e.target.value)}>
       {files.map(f=><option key={f}>{f}</option>)}</select>
       <button disabled={busy||!files.length} onClick={()=>read()}>Extract fields</button></div>
@@ -53,7 +70,7 @@ function InvoicePreview({labels,files,initial,onPreview}:{labels:Fields,files:st
       const f=e.target.files?.[0];if(f)read(f);e.target.value=''
     }}/>
     {error&&<p role="alert">{error}</p>}
-    {preview&&<><h3>{source}</h3>
+    {preview&&<><h3>{source}</h3>{!dirty&&<ReviewResult review={preview.review}/>}
       {dirty?<p>Validate your changes to update the mappings.</p>:preview.issues.length?
         preview.issues.map((issue,i)=><p role="alert" key={i}>{issue}</p>):<strong className="valid"><Check size={16}/>Invoice validated</strong>}
       <div className="fields">{Object.entries(labels).map(([k,label])=><label key={k}>{label}
@@ -135,9 +152,9 @@ export default function Studio({files,initial}:{files:string[],initial:string}){
       <div><div className="card"><h2>Learn from a demonstration</h2>
       {demos.length?<><div className="bar"><select aria-label="Recording" value={demo} onChange={e=>choose(e.target.value)}>
         {demos.map(id=><option key={id} value={id}>{id==='00000000000000000000000000000001'?'Scripted sample':'Demo '+id.slice(0,8)}</option>)}</select>
-        <button className="portal" disabled={busy} onClick={()=>save('draft',{demo,hosted})}>Generate draft</button></div>
-        {lib.hosted?<label className="confirm"><input type="checkbox" checked={hosted} onChange={e=>enable(e.target.checked)}/>Send action names and field identifiers to the configured model for ordering.</label>:<p>Local drafting · No hosted model configured</p>}</>:<a href="#record">Record your first demonstration →</a>}
-      </div><InvoicePreview labels={lib.labels} files={files} initial={initial} onPreview={preview}/></div>
+        <button className="portal" disabled={busy} onClick={()=>save('draft',{demo,ai:hosted?lib.provider:undefined})}>Generate draft</button></div>
+        {lib.provider?<label className="confirm"><input type="checkbox" checked={hosted} onChange={e=>enable(e.target.checked)}/>Send action names and field identifiers to the {lib.provider} AI model for ordering.</label>:<p>Local drafting · No AI model configured</p>}</>:<a href="#record">Record your first demonstration →</a>}
+      </div><InvoicePreview provider={lib.provider} labels={lib.labels} files={files} initial={initial} onPreview={preview}/></div>
       <div><div className="card"><h2>Workflow library</h2>
       {current?<select aria-label="Workflow version" disabled={busy} value={versionKey(current)} onChange={e=>select(lib.versions.find(v=>versionKey(v)===e.target.value))}>
         {lib.versions.map(v=><option key={versionKey(v)} value={versionKey(v)}>{v.plan.name} · {v.id.slice(0,6)} · v{v.version} · {v.state}</option>)}</select>:<p>Generate a draft to inspect its steps and field mappings.</p>}</div>

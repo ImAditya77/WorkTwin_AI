@@ -78,11 +78,35 @@ The recorder accepts known portal routes and collects timestamps, page names, re
 4. Review the mapping from each invoice variable to its matching ledger field. Rename the workflow or change field order, then save a revised draft. The approval and verification steps are fixed. Confirm review and approve the workflow when satisfied.
 5. Select versions in the library to inspect saved plans. Each draft, edit or approval adds a snapshot in artifacts/workflows.sqlite. Editing the latest approved workflow creates a fresh draft. No workflow can run from this screen.
 
-### Optional hosted ordering
+### Optional AI assistance
 
-Local drafting works without credentials. To offer hosted ordering, set WORKTWIN_MODEL_URL to a trusted full HTTPS chat completions endpoint, WORKTWIN_MODEL to its model ID and WORKTWIN_MODEL_KEY to a bearer key in the dashboard process environment before startup. The endpoint must support JSON object output. No dotenv file is loaded. Keep secrets out of Git.
+The default launch uses local rules. Workflow Studio offers a separate opt-in for ordering sanitized demonstration actions. The local model chooses whether first or last edits determine order. A hosted model can propose a permutation of the ten field identifiers. The server constructs all browser actions, preserves the approval gate and rejects unknown instructions.
 
-The operator must opt in before generating a hosted proposal. A request sends the fixed field list and sanitized action identifiers only. The adapter requests one field permutation with a 300-token output limit and a 15-second HTTP timeout. Invalid permutations or extra instructions fail validation. The server constructs the actions and mandatory approval gate. Set provider spending limits before enabling this option. Live model quality and cost have yet to be benchmarked.
+Studio and Run offer a second opt-in for invoice preview. Only the validated synthetic description, subtotal, tax and total go to the selected provider. Leave this off for sensitive content. The model suggests an expense category and identifies the payable amount. An inconsistent amount or invalid response blocks that preview. Retry with AI off to inspect the deterministic extraction. Editing fields clears the suggestion. Categories never change the ledger or workflow.
+
+Each request makes at most one model call, with no retry, a 15-second HTTP inactivity timeout and output caps of 64 tokens for preview, 32 for local ordering and 300 for hosted ordering. Execution makes zero calls. The model_events table in artifacts/workflows.sqlite records proposal outcomes, time, model, provider, latency and available token counts. It excludes prompts and responses. Set spending limits with the hosted provider before enabling it. Hosted quality and cost remain unmeasured.
+
+**Native local model on Windows x64**
+
+After the normal native setup, use PowerShell in the repository root. This optional launcher uses Qwen2.5-0.5B-Instruct (Q4_K_M) in an isolated headless Chromium worker via wllama 4.1.0. The worker loads local files and has no ledger session. Download the two artifacts once into the ignored .runtime folder. The launcher verifies the model, JavaScript and WebAssembly hashes before startup.
+
+```powershell
+New-Item -ItemType Directory -Force .runtime | Out-Null
+curl.exe -fLS -o .runtime/wllama.tgz "https://registry.npmjs.org/@wllama/wllama/-/wllama-4.1.0.tgz"
+tar.exe -xf .runtime/wllama.tgz -C .runtime package/esm/index.js package/esm/wasm/wllama.wasm
+curl.exe -fLS -o .runtime/qwen.gguf "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+```
+
+Run the synthetic check independently of the dashboard. Finish any pending approval and close the previous dashboard and ledger before using the last command. The model runs on loopback port 8080 for the session.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.local_ai --check
+.\.venv\Scripts\python.exe -m scripts.local_ai
+```
+
+**Hosted configuration**
+
+For the standard dashboard launcher, set WORKTWIN_MODEL_URL to a trusted full HTTPS chat completions endpoint, WORKTWIN_MODEL to its model ID and WORKTWIN_MODEL_KEY to a bearer key in the process environment. The endpoint must support JSON object output. No dotenv file is loaded. Keep secrets out of Git.
 
 ## Run a synthetic invoice
 

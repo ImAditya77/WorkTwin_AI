@@ -1,12 +1,8 @@
-import json
-import os
-import time
 from typing import Literal
-from urllib.parse import urlsplit
 
-import httpx
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from worktwin.models.chat import propose, provider
 from worktwin.schemas.invoice import LABELS
 
 
@@ -25,7 +21,7 @@ class Workflow(Order):
     name: str = Field(min_length=1, max_length=80, pattern=r"\S")
     demo: str = Field(pattern="^[a-f0-9]{32}$")
     observed: list[str]
-    strategy: Literal["local", "hosted"]
+    strategy: Literal["local", "hosted", "local_llm"]
     usage: dict[str, int | str]
 
 
@@ -49,49 +45,30 @@ def steps(plan: Workflow):
     ]
 
 
-def configured():
-    return all(
-        os.getenv(key)
-        for key in ("WORKTWIN_MODEL", "WORKTWIN_MODEL_URL", "WORKTWIN_MODEL_KEY")
-    )
+class Sequence(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sequence: Literal["first_edit", "last_edit"]
 
 
 def suggest(trace):
-    # A single operator-requested call. No PDF, screenshot, free text or field value.
-    url = os.environ["WORKTWIN_MODEL_URL"]
-    if urlsplit(url).scheme != "https":
-        raise ValueError("Use an HTTPS model endpoint.")
-    model = os.environ["WORKTWIN_MODEL"]
-    started = time.monotonic()
-    response = httpx.post(
-        url,
-        headers={"Authorization": "Bearer " + os.environ["WORKTWIN_MODEL_KEY"]},
-        timeout=15,
-        json={
-            "model": model,
-            "max_tokens": 300,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {
-                    "role": "system",
-                    "content": 'Infer the intended invoice entry sequence. Resolve repeated edits and premature reviews. Return only JSON {"order":[...]} including every field once. Include untouched defaults in logical order.',
-                },
-                {
-                    "role": "user",
-                    "content": json.dumps({"fields": list(LABELS), "actions": trace}),
-                },
-            ],
-        },
+    if provider() == "local":
+        choice, usage = propose(
+            "Infer the intended order of invoice fields. Choose first_edit to preserve original entry order when later edits are corrections. Choose last_edit if the user restarted entry. Return JSON with key sequence.",
+            {"actions": trace},
+            Sequence,
+            32,
+        )
+        edits = [k for k in trace if k in LABELS]
+        if choice.sequence == "last_edit":
+            edits = list(dict.fromkeys(reversed(edits)))[::-1]
+        usage["sequence"] = choice.sequence
+        return list(dict.fromkeys([*edits, *LABELS])), usage
+    result, usage = propose(
+        'Infer the intended invoice entry sequence. Resolve repeated edits and premature reviews. Return only JSON {"order":[...]} including every field once. Include untouched defaults in logical order.',
+        {"fields": list(LABELS), "actions": trace},
+        Order,
     )
-    response.raise_for_status()
-    result = response.json()
-    order = Order.model_validate_json(result["choices"][0]["message"]["content"])
-    usage = result.get("usage") or {}
-    return order.order, {
-        "model": model,
-        "latency_ms": int((time.monotonic() - started) * 1000),
-        "tokens": int(usage.get("total_tokens", 0)),
-    }
+    return result.order, usage
 
 
 def interpret(key, events, hosted=False):
@@ -133,6 +110,8 @@ def interpret(key, events, hosted=False):
         demo=key,
         order=order,
         observed=seen,
-        strategy="hosted" if hosted else "local",
+        strategy=("local_llm" if usage.get("provider") == "local" else "hosted")
+        if hosted
+        else "local",
         usage=usage,
     )

@@ -1,16 +1,21 @@
 import json
+import os
+import time
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 
 from apps.api import demos
 from worktwin.extraction.invoice import LIMIT, extract, validate
-from worktwin.planner.invoice import Order, Workflow, configured, interpret, steps
+from worktwin.models.chat import provider
+from worktwin.models.review import review
+from worktwin.planner.invoice import Order, Workflow, interpret, steps
 from worktwin.schemas.invoice import LABELS
 
 router = APIRouter(prefix="/api/studio", dependencies=[Depends(demos.check_origin)])
@@ -23,10 +28,38 @@ def database(path):
         db.exec_driver_sql("""CREATE TABLE IF NOT EXISTS versions (
             id TEXT, version INTEGER, state TEXT, created TEXT, payload TEXT,
             PRIMARY KEY(id,version))""")
+        db.exec_driver_sql("""CREATE TABLE IF NOT EXISTS model_events (
+            id TEXT PRIMARY KEY, created TEXT, purpose TEXT, provider TEXT,
+            model TEXT, outcome TEXT, latency_ms INTEGER, tokens INTEGER)""")
     return engine
 
 
 engine = database("artifacts/workflows.sqlite")
+
+
+def audited(purpose, operation):
+    started = time.monotonic()
+    usage = None
+    try:
+        result = operation()
+        usage = result.usage if isinstance(result, Workflow) else result["usage"]
+        return result
+    finally:
+        # No prompts, model text, invoice identifiers or exception details.
+        with engine.begin() as db:
+            db.exec_driver_sql(
+                "INSERT INTO model_events VALUES (?,?,?,?,?,?,?,?)",
+                (
+                    uuid4().hex,
+                    datetime.now(UTC).isoformat(),
+                    purpose,
+                    provider(),
+                    os.getenv("WORKTWIN_MODEL"),
+                    "accepted" if usage else "blocked",
+                    int((time.monotonic() - started) * 1000),
+                    usage.get("tokens") if usage else None,
+                ),
+            )
 
 
 def render(row):
@@ -71,21 +104,36 @@ def library():
         rows = db.execute(text("SELECT * FROM versions ORDER BY created DESC"))
         return {
             "labels": LABELS,
-            "hosted": configured(),
+            "hosted": provider() == "hosted",
+            "provider": provider(),
             "versions": [render(r) for r in rows],
         }
 
 
 @router.post("/extract")
-def parse(file: UploadFile):
+def parse(file: UploadFile, ai: Literal["local", "hosted"] | None = Form(None)):
     try:
-        return extract(file.file.read(LIMIT + 1))
+        result = extract(file.file.read(LIMIT + 1))
     except Exception as exc:
         # Malformed PDF parsers can raise several unrelated exceptions.
         raise HTTPException(
             422,
             "Cannot read this invoice. Choose a single-page synthetic WorkTwin PDF up to 2 MiB with unambiguous labels.",
         ) from exc
+
+    if ai and not result["issues"]:
+        if ai != provider():
+            raise HTTPException(
+                409, "Model configuration changed. Reload the dashboard."
+            )
+        try:
+            result["review"] = audited("preview", lambda: review(result["fields"]))
+        except Exception as exc:
+            raise HTTPException(
+                422,
+                "AI review unavailable or inconsistent. Check the PDF or retry with AI off.",
+            ) from exc
+    return result
 
 
 @router.post("/validate")
@@ -99,17 +147,23 @@ class Draft(BaseModel):
     model_config = ConfigDict(extra="forbid")
     demo: UUID
     hosted: StrictBool = False
+    ai: Literal["local", "hosted"] | None = None
 
 
 @router.post("/draft")
 def draft(body: Draft):
     trace = demos.saved(body.demo)
-    if body.hosted and not configured():
-        raise HTTPException(409, "No hosted model is configured.")
+    mode = body.ai or ("hosted" if body.hosted else None)
+    if mode and mode != provider():
+        raise HTTPException(409, "No model is configured.")
     try:
-        plan = interpret(body.demo.hex, trace["events"], body.hosted)
+        plan = (
+            audited("draft", lambda: interpret(body.demo.hex, trace["events"], True))
+            if mode
+            else interpret(body.demo.hex, trace["events"])
+        )
     except Exception as exc:
-        if body.hosted:
+        if mode:
             raise HTTPException(
                 422,
                 "Model or trace validation failed. Review the recording or try local drafting.",
