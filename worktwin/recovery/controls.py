@@ -1,19 +1,7 @@
 """The only accepted alternatives are reviewed names on known ledger controls."""
 
 from worktwin.schemas.invoice import LABELS
-
-ALIASES = {
-    "vendor": ("Supplier name", "Vendor"),
-    "invoice_number": ("Invoice ID", "Invoice no."),
-    "invoice_date": ("Issue date",),
-    "due_date": ("Payment due",),
-    "currency": ("Invoice currency",),
-    "subtotal": ("Net amount",),
-    "tax": ("Tax",),
-    "total": ("Grand total",),
-    "purchase_order": ("PO number",),
-    "description": ("Memo",),
-}
+from worktwin.schemas.labels import PATTERNS, label_key
 
 
 class Pause(Exception):
@@ -32,11 +20,11 @@ def resolve_field(form, key):
             True,
         )
     matches = []
-    for label in (LABELS[key], *ALIASES[key]):
+    for label, pattern in PATTERNS[key]:
         candidate = (
-            form.get_by_role("combobox", name=label, exact=True)
+            form.get_by_role("combobox", name=pattern)
             if key == "currency"
-            else form.get_by_label(label, exact=True)
+            else form.get_by_label(pattern)
         )
         if candidate.count() > 1:
             raise Pause(f"Multiple controls match {label}.", "ambiguous_control", True)
@@ -67,12 +55,10 @@ def resolve_field(form, key):
 def review_values(labels, values, expected):
     if len(labels) != len(LABELS) or len(values) != len(labels):
         raise Pause("Unexpected review field count.", "review_changed")
-    lookup = {label: k for k in LABELS for label in (LABELS[k], *ALIASES[k])}
-    if any(label not in lookup for label in labels) or len(
-        {lookup[label] for label in labels}
-    ) != len(LABELS):
+    keys = [label_key(label) for label in labels]
+    if set(keys) != set(LABELS):
         raise Pause("Unknown or repeated review labels.", "review_changed")
     return {
-        lookup[label]: "" if v == "—" and not expected[lookup[label]] else v
-        for label, v in zip(labels, values, strict=True)
+        key: "" if value == "\u2014" and not expected[key] else value
+        for key, value in zip(keys, values, strict=True)
     }

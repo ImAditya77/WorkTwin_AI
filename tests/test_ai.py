@@ -11,6 +11,7 @@ from apps.api import demos, studio
 from apps.api.main import app
 from scripts.generate import generate
 from worktwin.models.chat import LOCAL_URL, provider
+from worktwin.models.review import supported_category
 from worktwin.planner.invoice import interpret, steps
 
 
@@ -133,3 +134,19 @@ def test_ai_studio(local, tmp_path, monkeypatch):
         assert len(calls) == 2
         browser.close()
     db.dispose()
+
+
+@pytest.mark.parametrize(
+    ("description", "category", "expected"),
+    [
+        ("Hotel accommodation", "goods", "unknown"),
+        ("Train tickets", "services", "unknown"),
+        ("Software and travel", "software", "unknown"),
+        ("Unknown expense", "goods", "unknown"),
+        ("Paperwork", "goods", "unknown"),
+        ("Annual software license", "software", "software"),
+        ("Airfare", "travel", "travel"),
+    ],
+)
+def test_category_evidence(description, category, expected):
+    assert supported_category(description, category) == expected

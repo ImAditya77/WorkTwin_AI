@@ -10,6 +10,52 @@ from worktwin.models.chat import provider
 from worktwin.models.review import review
 from worktwin.planner.invoice import interpret, steps
 
+DESCRIPTIONS = [
+    ("Office chairs", "goods"),
+    ("Printer paper", "goods"),
+    ("Cloud software subscription", "software"),
+    ("Annual software license", "software"),
+    ("Round trip airfare", "travel"),
+    ("Hotel accommodation", "travel"),
+    ("Legal consulting", "services"),
+    ("Website design services", "services"),
+    ("", "unknown"),
+    ("Train tickets", "travel"),
+    ("Staff taxi fare", "travel"),
+    ("Rail fare", "travel"),
+    ("Computer monitors", "goods"),
+    ("Office supplies", "goods"),
+    ("Accounting software", "software"),
+    ("Monthly SaaS license", "software"),
+    ("Document translation", "services"),
+    ("Building repairs", "services"),
+]
+
+
+def check_categories():
+    covered = wrong = manual = 0
+    for description, expected in DESCRIPTIONS:
+        fields = {
+            "description": description,
+            "total": "118.00",
+            "subtotal": "100.00",
+            "tax": "18.00",
+        }
+        result = review(fields)
+        actual = result["category"]
+        print(description or "(blank)", actual, flush=True)
+        if actual == "unknown":
+            manual += 1
+        elif actual == expected:
+            covered += 1
+        else:
+            wrong += 1
+    print(
+        f"Categories: {covered} correct suggestions, {manual} manual reviews, {wrong} incorrect suggestions."
+    )
+    if wrong or covered == 0:
+        raise RuntimeError("Check category reliability.")
+
 
 def main():
     if provider() != "local":
@@ -44,6 +90,8 @@ def main():
                 or result["payable"] != item["expected"]["total"]
             ):
                 raise RuntimeError("Unexpected invoice interpretation")
+
+    check_categories()
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 """Read-only semantic review of validated synthetic invoice data."""
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -11,6 +12,69 @@ class Review(BaseModel):
     model_config = ConfigDict(extra="forbid")
     category: Literal["services", "goods", "software", "travel", "unknown"]
     payable: Literal["subtotal", "tax", "total"]
+
+
+# An advisory category needs independent support in the description. Silence
+# disagreements rather than relabeling an invoice based on one keyword.
+EVIDENCE = {
+    "goods": {
+        "goods",
+        "equipment",
+        "furniture",
+        "paper",
+        "chairs",
+        "desks",
+        "monitors",
+        "supplies",
+        "printers",
+        "stationery",
+        "laptops",
+        "cables",
+    },
+    "software": {
+        "software",
+        "license",
+        "licenses",
+        "licence",
+        "licences",
+        "saas",
+        "app",
+        "apps",
+    },
+    "travel": {
+        "travel",
+        "accommodation",
+        "lodging",
+        "hotel",
+        "flight",
+        "flights",
+        "airfare",
+        "rail",
+        "train",
+        "taxi",
+        "fare",
+        "fares",
+        "mileage",
+    },
+    "services": {
+        "consulting",
+        "consultancy",
+        "design",
+        "services",
+        "maintenance",
+        "repair",
+        "repairs",
+        "translation",
+        "audit",
+        "support",
+    },
+}
+
+
+def supported_category(description, category):
+    terms = set(re.findall(r"[a-z]+", description.casefold()))
+    matches = {name for name, words in EVIDENCE.items() if words & terms}
+    return category if matches == {category} else "unknown"
 
 
 def review(fields):
@@ -28,7 +92,7 @@ def review(fields):
     ):
         raise ValueError("Unsupported invoice interpretation.")
     return {
-        "category": result.category,
+        "category": supported_category(fields["description"], result.category),
         "payable": fields[result.payable],
         "usage": usage,
     }

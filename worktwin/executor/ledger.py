@@ -147,8 +147,18 @@ class Ledger:
                 "Ledger rejected the form. Review invoice values.", "validation_failed"
             )
         rows = self.page.locator("section .row")
-        labels = rows.locator("span").all_text_contents()
-        values = rows.locator("b").all_text_contents()
+        # Read each visible pair together. Separate flattened lists can silently
+        # associate a label with the value in an adjacent malformed row.
+        pairs = rows.evaluate_all("""rows => rows.map(row => {
+            const parts = [...row.children]
+            if (parts.length !== 2 || !parts[0].matches('span') || !parts[1].matches('b') ||
+                parts.some(el => el.childElementCount || !el.checkVisibility({opacityProperty:true, visibilityProperty:true})) ||
+                [...row.childNodes].some(node => node.nodeType === 3 && node.textContent.trim())) return null
+            return parts.map(el => el.textContent)
+        })""")
+        if len(pairs) != len(LABELS) or None in pairs:
+            raise Pause("Missing, hidden or ambiguous review row.", "review_changed")
+        labels, values = zip(*pairs, strict=True)
         actual = review_values(labels, values, self.fields)
         draft = self.page.locator(
             'form[action="/decision"] input[name=draft_id]'

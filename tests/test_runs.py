@@ -13,6 +13,7 @@ from apps.api import runs, studio
 from apps.api.main import app
 from apps.mock_portal.main import create_app
 from scripts.generate import generate
+from scripts.variations import document
 from worktwin.executor.ledger import Pause
 from worktwin.orchestrator.run import FINISHED, Job, Runs
 from worktwin.planner.invoice import interpret
@@ -298,3 +299,39 @@ def test_gates(sandbox):
     assert start().status_code == 200
     wait(client, "paused")
     count(1)
+
+
+def test_combined_changes(sandbox, scenario):
+    client, ledger, key, _, fields = sandbox
+    scenario["replacements"] = {
+        "Vendor name": "SUPPLIER:",
+        "Invoice date": "Date   issued :",
+        "Due date": "DUE BY:",
+        "Currency": "INVOICE CURRENCY:",
+        "Total amount": "GRAND TOTAL:",
+        "Review invoice": "Check invoice",
+    }
+    pdf = document(fields, "columns", 19)
+    assert begin((client, ledger, key, pdf, fields)).is_success
+    data = wait(client, "awaiting_approval")
+    assert data["portal"] == fields and not scenario.get("writes")
+    assert approve(client, data).is_success
+    assert wait(client, "completed")["evidence"][0]["status"] == "matched"
+    assert scenario["writes"] == 1
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"</span><b>": '</span></div><div class="row"><b>'},
+        {"<span>Tax amount": "<span hidden>Tax amount"},
+        {"<span>Vendor name": "<span>Supplier (estimated)"},
+        {"<span>Total amount": "<span>Net amount"},
+    ],
+)
+def test_malformed_review_stops_before_approval(sandbox, scenario, change):
+    client, *_ = sandbox
+    scenario["replacements"] = change
+    assert begin(sandbox).is_success
+    assert wait(client, "paused")["failure"] == "review_changed"
+    assert not scenario.get("writes")

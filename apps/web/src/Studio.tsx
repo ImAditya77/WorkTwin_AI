@@ -18,7 +18,7 @@ export function ReviewOption({provider,enabled,toggle,busy}:{provider?:string,en
 
 export function ReviewResult({review}:{review?:Review}){
   if(!review)return null
-  return <div role="status"><strong>AI suggestion &middot; {review.category}</strong>
+  return <div role="status"><strong>{review.category==='unknown'?'Category needs manual review':'AI suggestion \u00b7 '+review.category}</strong>
     <p>Payable amount matches {review.payable}. Category is advisory and stays out of the ledger.</p>
     <small>{review.usage.model} &middot; {review.usage.tokens} tokens &middot; {review.usage.latency_ms} ms</small></div>
 }

@@ -57,3 +57,13 @@ The reserved template has been exercised in previous development checks. These r
 The benchmark uses local rules with zero hosted model calls, zero tokens and zero inference fees. Hardware and electricity costs are excluded. The scripted recordings do not count as independent human demonstrations. Real operator approval times, manual entry times, hosted model quality and cost, and visual grounding remain unmeasured. The 50% manual time-saving target is therefore unresolved.
 
 See the [trial data](../apps/web/public/benchmark.json) and [reproduction instructions](../README.md#evaluate-the-local-executor).
+
+## Phase 10 regression checks
+
+On 24 December 2026 the extractor matched all ten fields on 290 synthetic PDFs. The original 200 invoices use five layouts. The extra 90 reuse 30 invoices in three new layouts with shuffled fields, alternative names and different font weights. These count as 290 document checks across 200 invoice identities. Run `uv run --locked python -m scripts.variations` to reproduce them.
+
+The isolated browser tests combined a two-column invoice with five renamed controls and a renamed review button. The executor stopped for a simulated operator decision and verified exactly one saved record after approval. Four separate malformed reviews split label/value pairs across rows, hid a label, used an unrecognized label or repeated a field identity. Each paused before approval with zero writes. Run `uv run --locked python -m pytest tests/test_runs.py tests/test_variations.py -q` after building the dashboard.
+
+The local Qwen check initially labeled hotel accommodation and train tickets as goods. A prompt-only adjustment still misclassified both. The application now withholds a category unless the description independently supports the model suggestion. In the expanded 18-description check, it showed 12 correct suggestions, withheld six and showed zero incorrect suggestions. The six were hotel accommodation, train tickets, rail fare, computer monitors, document translation and a blank description. These counts measure the combined model and rule check. They include development examples and do not estimate performance on arbitrary invoices. Follow the local setup in the README and run `python -m scripts.local_ai --check` in the project environment to reproduce the model check.
+
+The original paired results above remain a historical baseline. The additional checks do not measure operator time savings or hosted model quality.

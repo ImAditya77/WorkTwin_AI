@@ -45,6 +45,10 @@ To rehearse without recording a demonstration, run `uv run --locked python -m sc
 
 Generation replaces the numbered sample PDFs and evaluation labels. The library serves 160 development documents. The fifth template contributes 40 held-out documents. Keep data/evaluation/labels.json outside the application and browser.
 
+Run `uv run --locked python -m scripts.variations` to compare all ten fields on the original 200 documents and 90 shuffled variants. The command creates a fresh `artifacts/layout-check-*` directory with 90 extra PDFs for manual upload. They reuse existing invoice identities, so a second layout of an already saved invoice should trigger duplicate protection. The command leaves the library and ledger untouched.
+
+The PDF reader accepts single-page synthetic text with the WorkTwin test header. It recognizes compact lines, stacked values and spaced columns. The [approved labels](worktwin/schemas/labels.py) also apply to portal controls and review rows. Case, spacing and a trailing colon may vary. Unknown or conflicting layouts require inspection. The final submission control still requires its exact approved name and value.
+
 Open the [dashboard](http://127.0.0.1:8000), select a sample in the [invoice library](http://127.0.0.1:8000/#library), and open the [test portal](http://127.0.0.1:8001). Enter the fields manually and review. Use Edit to revise, Reject or Cancel to discard, or Approve and submit to save. Open All invoices to inspect the saved record.
 
 Only approved records persist in artifacts/portal.sqlite. Pending drafts are in memory and expire on restart. Amounts use exact two-decimal equality. Vendor and invoice number uniqueness ignores case and repeated whitespace.
@@ -82,7 +86,7 @@ The recorder accepts known portal routes and collects timestamps, page names, re
 
 The default launch uses local rules. Workflow Studio offers a separate opt-in for ordering sanitized demonstration actions. The local model chooses whether first or last edits determine order. A hosted model can propose a permutation of the ten field identifiers. The server constructs all browser actions, preserves the approval gate and rejects unknown instructions.
 
-Studio and Run offer a second opt-in for invoice preview. Only the validated synthetic description, subtotal, tax and total go to the selected provider. Leave this off for sensitive content. The model suggests an expense category and identifies the payable amount. An inconsistent amount or invalid response blocks that preview. Retry with AI off to inspect the deterministic extraction. Editing fields clears the suggestion. Categories never change the ledger or workflow.
+Studio and Run offer a second opt-in for invoice preview. Only the validated synthetic description, subtotal, tax and total go to the selected provider. Leave this off for sensitive content. The model suggests an expense category and identifies the payable amount. An inconsistent amount or invalid response blocks that preview. Retry with AI off to inspect the deterministic extraction. Editing fields clears the suggestion. Categories never change the ledger or workflow. The dashboard shows a category only if the model and a single set of reviewed description terms agree. Missing or conflicting evidence prompts manual category review. This advisory message does not block a validated invoice from reaching the required human approval step.
 
 Each request makes at most one model call, with no retry, a 15-second HTTP inactivity timeout and output caps of 64 tokens for preview, 32 for local ordering and 300 for hosted ordering. Execution makes zero calls. The model_events table in artifacts/workflows.sqlite records proposal outcomes, time, model, provider, latency and available token counts. It excludes prompts and responses. Set spending limits with the hosted provider before enabling it. Hosted quality and cost remain unmeasured.
 
