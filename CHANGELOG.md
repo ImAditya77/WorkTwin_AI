@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.2.0 ? Local release candidate ? 25 December 2026
+
+- Added optional local Qwen inference, opt-in hosted review and an audit log for AI requests. Unsupported category suggestions go to manual review.
+- Expanded synthetic document coverage to eight layouts. The browser now validates each review label and value in the same visible row.
+- Added automated execution time and operator decision time to the audit dialog and JSON download.
+- Added an [isolated timing study](README.md#measure-operator-time-savings) and refreshed the [104-trial evaluation](docs/evaluation.md). WorkTwin verified 40 of 40 paired invoices and passed 24 of 24 safety cases. No unauthorized or extra writes were observed.
+
+Finish existing approvals and stop the old servers before upgrading. Back up local artifacts, follow the native installation steps and rebuild the dashboard. The default launcher uses local rules. Model weights are optional and stay outside Git. Human time savings and hosted model performance remain unverified.
+
 ## 0.1.0 · Local MVP · 22 December 2026
 
 The first local release candidate covers synthetic invoice entry from a browser demonstration through independent verification. It includes a native launcher, a loopback-only Compose configuration, a scripted walkthrough, operator approval screens, audit export, a reproducible evaluation and GitHub Actions checks.

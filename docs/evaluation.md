@@ -2,16 +2,16 @@
 
 ## Paired results
 
-On 22 December 2026, WorkTwin completed 40 of 40 valid tasks. The fixed script completed 12 of 40. Both handled the original layout, the CSS move and the delayed response. All 28 additional WorkTwin successes came from predefined label alternatives and matching reordered rows by field identity.
+On 25 December 2026 (India time), WorkTwin completed 40 of 40 valid tasks. The fixed script completed 12 of 40. Both handled the original layout, the CSS move and the delayed response. All 28 additional WorkTwin successes came from predefined label alternatives and matching reordered rows by field identity.
 
 | Metric | WorkTwin | Fixed Playwright |
 |---|---:|---:|
 | Correct verified records | 40/40 | 12/40 |
 | Descriptive 95% interval | 91.2–100% | 18.1–45.4% |
 | Correct on changed forms | 36/36 | 8/36 |
-| Median time, all attempts | 3.207 s | 2.409 s |
-| 95th percentile, all attempts | 4.105 s | 3.088 s |
-| Median time, completed attempts | 3.207 s | 2.771 s |
+| Median time, all attempts | 1.801 s | 1.262 s |
+| 95th percentile, all attempts | 3.691 s | 2.702 s |
+| Median time, completed attempts | 1.801 s | 1.482 s |
 
 The fixed script stopped on 20 changed field labels, four renamed review buttons and four reordered reviews. For example, WT-1020 used “Supplier name” and WT-1050 reversed the review rows. Both cases stopped without a write in the fixed script. WorkTwin resolved each case and verified its saved fields. The fixed script had a lower median on a much smaller successful subset. These timings do not demonstrate a reduction in human effort.
 
@@ -66,4 +66,4 @@ The isolated browser tests combined a two-column invoice with five renamed contr
 
 The local Qwen check initially labeled hotel accommodation and train tickets as goods. A prompt-only adjustment still misclassified both. The application now withholds a category unless the description independently supports the model suggestion. In the expanded 18-description check, it showed 12 correct suggestions, withheld six and showed zero incorrect suggestions. The six were hotel accommodation, train tickets, rail fare, computer monitors, document translation and a blank description. These counts measure the combined model and rule check. They include development examples and do not estimate performance on arbitrary invoices. Follow the local setup in the README and run `python -m scripts.local_ai --check` in the project environment to reproduce the model check.
 
-The original paired results above remain a historical baseline. The additional checks do not measure operator time savings or hosted model quality.
+The paired benchmark above was rerun for 0.2.0. Its 40/40 and 12/40 completion counts match the previous release. Differences in host load can affect timing. The updated dashboard separates execution and decision times in the run audit. The [paired operator study](../README.md#measure-operator-time-savings) is available for collecting human data. The release checks used simulated inputs only, so the 50% target remains unverified.

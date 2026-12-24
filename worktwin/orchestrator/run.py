@@ -305,10 +305,10 @@ class Job:
 
     def run(self, verify_only=False):
         try:
+            self.timer = time.monotonic()
             if verify_only:
                 self.verify()
                 return
-            self.timer = time.monotonic()
             with self.runs.lock:
                 if self.cancelled:
                     return

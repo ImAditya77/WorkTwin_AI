@@ -22,6 +22,16 @@ def test_published_summary():
     for key, value in score(data["rows"]).items():
         assert value == data[key]
     assert data["scripted_demos"] == 30
+    wt = data["totals"]["worktwin"]
+    assert wt["verified"]["percent"] >= 90 and wt["recovery"]["percent"] >= 70
+    assert data["extraction"]["percent"] >= 95
+    assert data["max_actions"] <= 40 and data["audit"]["percent"] == 100
+    assert data["exceptions"]["percent"] == 100 and not any(data["violations"].values())
+    for row in data["rows"]:
+        if row["engine"] == "worktwin":
+            assert row["requests"] == row["writes"] <= 1
+            if row["state"] == "completed":
+                assert row["writes"] == 1 and row["approval"]
     assert timing([{"seconds": i} for i in range(1, 21)]) == {"median": 10.5, "p95": 19}
 
 
@@ -46,6 +56,8 @@ def test_evaluation_view():
         page = browser.new_page()
         page.goto(url + "/#benchmark")
         expect(page.get_by_text("104 trials", exact=True)).to_be_visible()
+        page.get_by_text("How to measure operator time savings").click()
+        expect(page.locator("details code")).to_contain_text("scripts.study")
         page.get_by_label("Trial group").select_option("safety")
         expect(page.locator(".trials tbody tr")).to_have_count(24)
         page.get_by_label("Scenario").select_option("lost")

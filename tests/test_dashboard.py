@@ -7,6 +7,7 @@ from test_baseline import serve
 from test_studio import EVENTS
 
 from apps.api import runs, studio
+from apps.api.dashboard import timing
 from apps.api.main import app
 from scripts.generate import generate
 from worktwin.orchestrator.run import Job, Runs
@@ -79,6 +80,8 @@ def test_dashboard(history):
             page.get_by_text("Download JSON").click()
         data = json.loads(download.value.path().read_text(encoding="utf-8"))
         assert data["decisions"][0]["decision"] == "approve"
+        assert data["timing"]["closed_reviews"] == 1
+        expect(page.get_by_text("Operator decision time")).to_be_visible()
         assert "private-token" not in json.dumps(data)
         assert data["run"]["actual"] == data["run"]["fields"]
         page.keyboard.press("Escape")
@@ -95,3 +98,27 @@ def test_dashboard(history):
         expect(page.get_by_text("Review submission", exact=True)).to_be_visible()
         assert storage.read()["state"] == "awaiting_approval"
         browser.close()
+
+
+def test_timing_excludes_interrupted_reviews_and_pauses():
+    states = [
+        ("awaiting_approval", 1),
+        ("paused", 4),
+        ("awaiting_approval", 7),
+        ("approved", 12),
+        ("paused", 15),
+        ("awaiting_approval", 31),
+        ("stopping", 39),
+    ]
+    data = {
+        "elapsed": 3.0123,
+        "events": [
+            {"at": f"2026-12-25T00:00:{second:02d}+00:00", "state": state}
+            for state, second in states
+        ],
+    }
+    assert timing(data) == {
+        "execution_seconds": 3.012,
+        "decision_seconds": 13,
+        "closed_reviews": 2,
+    }

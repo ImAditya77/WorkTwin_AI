@@ -3,6 +3,7 @@
 import json
 import sqlite3
 from contextlib import closing
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Response
@@ -12,6 +13,30 @@ from apps.api import runs
 from worktwin.schemas.invoice import LABELS
 
 router = APIRouter(prefix="/api/dashboard")
+
+
+def timing(item):
+    """Count closed approval intervals only, excluding pauses between attempts."""
+    start = None
+    seconds = 0.0
+    count = 0
+    for event in item["events"]:
+        if event["state"] == "awaiting_approval":
+            start = event["at"]
+        elif start:
+            if event["state"] in {"approved", "stopping"}:
+                delta = datetime.fromisoformat(event["at"]) - datetime.fromisoformat(
+                    start
+                )
+                seconds += max(0, delta.total_seconds())
+                count += 1
+            start = None
+    elapsed = item.get("elapsed")
+    return {
+        "execution_seconds": round(elapsed, 3) if elapsed is not None else None,
+        "decision_seconds": round(seconds, 3) if count else None,
+        "closed_reviews": count,
+    }
 
 
 def summary(item):
@@ -77,7 +102,12 @@ def audit(key: UUID):
     latest.pop("review", None)
     latest.pop("pause_id", None)
     return JSONResponse(
-        {"run": latest, "decisions": decisions, "labels": LABELS},
+        {
+            "run": latest,
+            "decisions": decisions,
+            "labels": LABELS,
+            "timing": timing(latest),
+        },
         headers={
             "Cache-Control": "no-store",
             "Content-Disposition": f'attachment; filename="worktwin-{key.hex}.json"',

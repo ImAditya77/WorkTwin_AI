@@ -255,6 +255,7 @@ def test_uncertain_submission(sandbox, scenario):
     assert recover(client, pending, "verify").is_success
     final = wait(client, "completed")
     assert len(final["evidence"]) == 2 and scenario["writes"] == 1
+    assert final["elapsed"] > pending["elapsed"]
 
 
 def test_gates(sandbox):

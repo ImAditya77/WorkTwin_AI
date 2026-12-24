@@ -1,6 +1,6 @@
 # Architecture and operating boundaries
 
-WorkTwin AI 0.1.0 runs on one computer with one operator, one dashboard worker and a separate simulated ledger. The same Python launcher starts two ASGI servers. Native mode binds loopback directly. Docker runs both services in one container and publishes only host loopback ports.
+WorkTwin AI 0.2.0 runs on one computer with one operator, one dashboard worker and a separate simulated ledger. The same Python launcher starts two ASGI servers. Native mode binds loopback directly. Docker runs both services in one container and publishes only host loopback ports.
 
 ```mermaid
 flowchart TD

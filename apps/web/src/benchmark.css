@@ -10,3 +10,7 @@
 .benchmark .trials{max-height:520px}
 .benchmark .trials thead{position:sticky;top:0}
 @media(max-width:820px){.benchmark .scorecards{grid-template-columns:repeat(2,1fr)}.benchmark .scorecards .panel{padding:14px}}
+
+.benchmark .study{margin-top:20px}
+.benchmark .study summary{padding:18px 22px;cursor:pointer;font-weight:600;color:#086350}
+.benchmark .study code{overflow-wrap:anywhere;padding:3px 5px;background:#f1f7f5}

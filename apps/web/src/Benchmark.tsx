@@ -73,6 +73,13 @@ export default function Benchmark(){
         </div>
       </div>
     </div>
+    <details className="panel study">
+      <summary>How to measure operator time savings</summary>
+      <p>The 50% target requires paired human trials. Finish active reviews and close both local servers.
+        From the project root, start the isolated study with <code>uv run --locked python -m scripts.study</code>.</p>
+      <p>Enter each invoice manually and with WorkTwin in separate test ledgers. The study alternates the order,
+        checks both saved records and writes a local results file. No operator timings are included in this snapshot.</p>
+    </details>
     <div className="panel records"><header><h2>Trial results</h2><span>{rows.length} trials</span></header>
       <div className="filters"><select value={scope} aria-label="Trial group" onChange={e=>filter(e.target.value)}>
         <option value="all">All trials</option><option value="worktwin">WorkTwin</option><option value="fixed">Fixed script</option>

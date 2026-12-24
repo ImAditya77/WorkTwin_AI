@@ -134,6 +134,23 @@ The report includes recovery events and verification attempts with timestamps, H
 
 The executor allows up to 40 browser steps, two retries on safe field timeouts, ten seconds per element and 120 seconds of automated work excluding the human decision. Submission is never retried. The executor uses no model calls. The local artifacts/runs.sqlite database retains synthetic PDFs, validated and extracted fields, decision evidence and timestamped checkpoints. Download the latest JSON report from the execution log or access a specific run at /api/runs/{run_id}. The servers do not implement multi-user access control or automatic data expiry.
 
+## Measure operator time savings
+
+Use the native installation after building the dashboard. Finish any existing review, save unsaved demonstrations and stop the current dashboard and ledger before launching the study. The command reserves ports 8000 and 8001 and uses a second temporary loopback port for manual entry.
+
+```powershell
+uv run --locked python -m scripts.study
+```
+
+1. Follow the terminal prompts. Review and approve a workflow from the scripted sample in the new study workspace. This setup time is excluded.
+2. For each task, press Enter to start. Use the tabs opened by the study. In the manual task, enter the PDF into the manual ledger and check the saved details. In the assisted task, select the specified PDF, preview it and review the proposed submission. Approve only correct entries. Wait for saved-record verification.
+3. Return to the terminal and press Enter when the task ends, including if it failed. Close the task tabs before the next attempt. Each pair uses the same invoice on separate ledgers. Order alternates between pairs to reduce practice effects.
+4. Inspect `results.json` inside the printed `artifacts/studies/<id>` directory. Six pairs run by default. Use `--pairs 1` for rehearsal or choose up to 16. Keep rehearsal results separate. The study retains the generated test data, local ledgers and run log in its own directory.
+
+Elapsed time includes opening tabs, entry, review, verification and returning to the terminal. Each pair contributes `100 ? (manual seconds ? assisted seconds) / manual seconds`. The report shows the median of verified pairs. The 50% target stays unresolved if any planned attempt is missing or incorrect. This is a local operator measurement with possible practice effects. It does not establish savings for other users.
+
+Run history also shows automated execution time and time between each review request and operator decision. These intervals omit setup and preview, so use the paired study for end-to-end comparisons.
+
 ## Evaluate the local executor
 
 Open [Evaluation](http://127.0.0.1:8000/#benchmark) for the published synthetic benchmark. Filter the trial table by executor, scenario, safety cases or failed checks. The snapshot is separate from live dashboard statistics. Read the [evaluation notes](docs/evaluation.md) before interpreting the comparison.

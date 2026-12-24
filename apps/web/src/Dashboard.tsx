@@ -8,7 +8,7 @@ type Row={id:string,name:string,workflow:string,version:number,fields:Fields,sta
 type Event={at:string,state:string,message:string}
 type Detail=Row&{events:Event[],extracted:Fields,portal?:Fields,actual?:Fields,decision?:string,record_id?:string,
   evidence?:{status:string,checked_at:string,actual?:Fields}[]}
-type Audit={run:Detail,decisions:{at:string,decision:string,operator:string}[],labels:Fields}
+type Audit={timing?:{execution_seconds:number|null,decision_seconds:number|null,closed_reviews:number},run:Detail,decisions:{at:string,decision:string,operator:string}[],labels:Fields}
 type Plan={id:string,version:number,state:string,plan:{name:string}}
 type Data={rows:Row[],plans:Plan[],labels:Fields,limited:boolean}
 const label=(state:string)=>state.replaceAll('_',' ')
@@ -62,6 +62,11 @@ function Report({id,data,close}:{id:string,data:Data,close:()=>void}){
     {error?<p role="alert">Could not retrieve the audit. Reopen the report to retry.</p>:!run||!audit?<p>Loading audit…</p>:<>
       <header><h2>{run.fields.invoice_number} · {run.fields.vendor}</h2><Badge state={run.state}/></header>
       <p>Run {run.id} · {run.actions} actions</p>
+      {audit.timing&&<div className="auditTiming">
+        <div>Automated execution<b>{audit.timing.execution_seconds==null?'Pending':audit.timing.execution_seconds.toFixed(2)+' s'}</b></div>
+        <div>Operator decision time<b>{audit.timing.decision_seconds==null?'No decision yet':audit.timing.decision_seconds.toFixed(2)+' s'}</b></div>
+        <div>Completed reviews<b>{audit.timing.closed_reviews}</b></div>
+      </div>}
       <div className="auditlinks"><a href={'#studio/'+run.workflow+'/'+run.version}>{run.name} v{run.version}</a>
       <a href={'/api/runs/'+run.id+'/source'} target="_blank" rel="noreferrer">Source PDF ↗</a>
       <a download={'worktwin-'+run.id+'.json'} href={reportUrl(run.id,data.limited)}><Download size={15}/>Download JSON</a></div>

@@ -55,3 +55,7 @@ div.legend{justify-content:center;margin:18px}
 .timeline time{color:var(--muted);font-size:13px}
 @media(max-width:1150px){.overview .metrics a{padding:16px}.overview .lower{grid-template-columns:1fr}}
 @media(max-width:780px){.overview .metrics{grid-template-columns:1fr 1fr;gap:10px}.metrics span{font-size:13px;gap:6px}.overview .metrics a{padding:14px}.metrics b{font-size:28px}.attention a{margin-left:0}.overview dialog{padding:16px}.overview footer{flex-wrap:wrap}}
+
+.auditTiming{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.auditTiming div{background:#f1f7f5;border-radius:10px;padding:13px;color:#496460;font-size:13px}
+.auditTiming b{display:block;color:#104e44;font-size:18px;margin-top:4px}
