@@ -1,9 +1,17 @@
 """Read-only HTTP smoke checks for the default two local services."""
 
+import os
+
 import httpx
 
 
 def main():
+    if os.getenv("RAILWAY_ENVIRONMENT_ID") or os.getenv("RAILWAY_PROJECT_ID"):
+        port = int(os.getenv("PORT", "8080"))
+        httpx.get(
+            f"http://127.0.0.1:{port}/healthz", trust_env=False, timeout=5
+        ).raise_for_status()
+        return
     with httpx.Client(
         base_url="http://127.0.0.1:8000", trust_env=False, timeout=5
     ) as client:

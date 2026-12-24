@@ -16,7 +16,9 @@ from worktwin.schemas.invoice import LABELS, Invoice
 templates = Jinja2Templates(directory=Path(__file__).parent)
 
 
-def create_app(path="artifacts/portal.sqlite"):
+def create_app(path="artifacts/portal.sqlite", *, prefix=""):
+    if prefix not in {"", "/ledger"}:
+        raise ValueError("Unsupported ledger path.")
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     db = create_engine(f"sqlite:///{path}")
     with db.begin() as conn:
@@ -58,10 +60,10 @@ def create_app(path="artifacts/portal.sqlite"):
         return templates.TemplateResponse(
             request=request,
             name="portal.html",
-            context=dict(title=title, labels=LABELS, **context),
+            context=dict(title=title, labels=LABELS, prefix=prefix, **context),
         )
 
-    @app.get("/")
+    @app.get(prefix + "/")
     def index(request: Request):
         with db.connect() as conn:
             rows = conn.exec_driver_sql(
@@ -73,11 +75,11 @@ def create_app(path="artifacts/portal.sqlite"):
                 rows=[(key, json.loads(data)) for key, data in rows],
             )
 
-    @app.get("/new")
+    @app.get(prefix + "/new")
     def new(request: Request):
         return page(request, "New invoice", values={})
 
-    @app.post("/review")
+    @app.post(prefix + "/review")
     async def review(request: Request):
         data = dict(await request.form())
         old = data.pop("draft_id", None)
@@ -106,7 +108,7 @@ def create_app(path="artifacts/portal.sqlite"):
             request, "Review invoice", values=invoice.values_for_form(), key=key
         )
 
-    @app.post("/decision")
+    @app.post(prefix + "/decision")
     async def decide(request: Request, draft_id: str = Form(), decision: str = Form()):
         invoice = pending.pop(draft_id, None)
         if invoice is None:
@@ -114,7 +116,7 @@ def create_app(path="artifacts/portal.sqlite"):
         if decision == "edit":
             return page(request, "New invoice", values=invoice.values_for_form())
         if decision in ("reject", "cancel"):
-            return RedirectResponse("/", 303)
+            return RedirectResponse(prefix + "/", 303)
         if decision != "approve":
             raise HTTPException(400, "Invalid decision")
         try:
@@ -125,9 +127,9 @@ def create_app(path="artifacts/portal.sqlite"):
                 )
         except IntegrityError:
             raise HTTPException(409, "Duplicate invoice")
-        return RedirectResponse(f"/invoices/{draft_id}?saved=1", 303)
+        return RedirectResponse(f"{prefix}/invoices/{draft_id}?saved=1", 303)
 
-    @app.get("/records/{key}")
+    @app.get(prefix + "/records/{key}")
     def record(key: str):
         with db.connect() as conn:
             row = conn.execute(
@@ -137,7 +139,7 @@ def create_app(path="artifacts/portal.sqlite"):
             raise HTTPException(404, "No matching record")
         return json.loads(row)
 
-    @app.get("/invoices/{key}")
+    @app.get(prefix + "/invoices/{key}")
     def detail(request: Request, key: str, saved: bool = False):
         return page(
             request,

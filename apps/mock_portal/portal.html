@@ -13,26 +13,26 @@ button,.primary{padding:12px 16px;background:#087363;color:white;font:600 15px s
 .secondary{background:#eaf1ef;color:#24534c}footer{margin-top:28px;justify-content:flex-end}
 .row{padding:18px 0;border-bottom:1px solid #edf1ef}p[role]{color:#9e2c17}b{overflow-wrap:anywhere}
 </style>
-<nav><a href="/">▥ &nbsp; Ledger</a><span>Simulation &nbsp; / &nbsp; Test operator</span></nav>
-<main><header><h1>{{ title }}</h1>{% if rows is defined %}<a class="primary" href="/new">+ New invoice</a>{% else %}<a href="/">All invoices</a>{% endif %}</header>
+<nav><a href="{{ prefix }}/">▥ &nbsp; Ledger</a><span>Simulation &nbsp; / &nbsp; Test operator</span></nav>
+<main><header><h1>{{ title }}</h1>{% if rows is defined %}<a class="primary" href="{{ prefix }}/new">+ New invoice</a>{% else %}<a href="{{ prefix }}/">All invoices</a>{% endif %}</header>
 <section>
 {% if rows is defined %}
 <small>{{ rows|length }} saved</small>
-{% for id,r in rows %}<a class="row" href="/invoices/{{ id }}"><b>{{ r.invoice_number }}</b>{{ r.vendor }}<span>{{ r.currency }} {{ r.total }}</span></a>
+{% for id,r in rows %}<a class="row" href="{{ prefix }}/invoices/{{ id }}"><b>{{ r.invoice_number }}</b>{{ r.vendor }}<span>{{ r.currency }} {{ r.total }}</span></a>
 {% else %}<p>No invoices yet. Create an invoice using synthetic data.</p>{% endfor %}
 {% elif title == 'New invoice' %}
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-<form action="/review" method="post"><div class="grid">
+<form action="{{ prefix }}/review" method="post"><div class="grid">
 {% for k,label in labels.items() %}
 <label>{{ label }}
 {% if k=='currency' %}<select name="currency">{% for code in ['INR','USD','EUR'] %}<option {% if values.get(k)==code %}selected{% endif %}>{{ code }}</option>{% endfor %}</select>
 {% else %}<input name="{{ k }}" value="{{ values.get(k,'') }}" {% if k.endswith('_date') %}type="date"{% elif k in ['subtotal','tax','total'] %}type="number" step="0.01" min="0"{% endif %} {% if loop.index<=8 %}required{% else %}placeholder="Optional"{% endif %}>
 {% endif %}</label>{% endfor %}</div>
-<footer><a href="/">Cancel</a><button>Review invoice</button></footer></form>
+<footer><a href="{{ prefix }}/">Cancel</a><button>Review invoice</button></footer></form>
 {% else %}
 {% if record_id %}<small>Record {{ record_id }}</small>{% endif %}
 {% for k,label in labels.items() %}<div class="row"><span>{{ label }}</span><b>{{ values[k] or '—' }}</b></div>{% endfor %}
-{% if key %}<form method="post" action="/decision"><input type="hidden" name="draft_id" value="{{ key }}"><footer>
+{% if key %}<form method="post" action="{{ prefix }}/decision"><input type="hidden" name="draft_id" value="{{ key }}"><footer>
 {% for action in ['cancel','reject','edit','approve'] %}<button class="{{ 'primary' if action=='approve' else 'secondary' }}" name="decision" value="{{ action }}">{{ 'Approve and submit' if action=='approve' else action.title() }}</button>{% endfor %}
 </footer></form>{% endif %}
 {% endif %}</section></main></html>

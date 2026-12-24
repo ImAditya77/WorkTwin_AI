@@ -38,6 +38,11 @@ jobs:
         run: |
           curl -fsS http://127.0.0.1:8000/api/demos | python -c 'import json,sys; d=json.load(sys.stdin); assert d["saved"] and not d["desktop"]'
           curl -fsS http://127.0.0.1:8001/ | grep '0 saved'
+      - name: Test cloud startup with a fresh volume
+        run: |
+          docker run --rm --init --network none --user 0 --shm-size=1g \
+            --tmpfs /opt/worktwin/artifacts:mode=0700 -e WORKTWIN_DISPOSABLE_TEST=1 \
+            "$(docker compose images -q worktwin)" python -m scripts.check_cloud
       - if: failure()
         run: docker compose logs
       - if: always()

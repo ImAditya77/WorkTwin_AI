@@ -6,7 +6,9 @@ WorkTwin turns one invoice-entry demonstration into a reusable browser workflow.
 
 [Watch the 34-second walkthrough](https://raw.githubusercontent.com/ImAditya77/WorkTwin_AI/main/docs/walkthrough.webm) · [Demo guide](docs/demo.md) · [Architecture](docs/architecture.md) · [Evaluation](docs/evaluation.md) · [Release notes](CHANGELOG.md)
 
-**Local simulation only.** Use synthetic PDFs and one operator. There is no authentication or tenant isolation. Keep both services on loopback. Never expose the ports to the public internet. Do not start a second worker against the same run database.
+**Synthetic invoices and one operator only.** Native and Compose modes have no authentication. Keep both local ports on loopback. Never expose them to the internet or run multiple workers against one database.
+
+For hosted access use the [Railway deployment guide](docs/cloud.md). The separate cloud entrypoint requires a password, HTTPS domain and persistent volume. It serves a fresh simulation and keeps the executor's ledger endpoint private.
 
 ## Quick start
 

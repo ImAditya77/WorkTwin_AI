@@ -40,6 +40,10 @@ def service(app, sock):
 
 
 def main():
+    if os.getenv("RAILWAY_ENVIRONMENT_ID") or os.getenv("RAILWAY_PROJECT_ID"):
+        from scripts.cloud import main as cloud_main
+
+        return cloud_main()
     headless = os.environ.get("WORKTWIN_HEADLESS") == "1"
     host = (
         "0.0.0.0"

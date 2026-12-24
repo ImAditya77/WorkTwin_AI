@@ -1,3 +1,4 @@
+import {ledgerUrl} from './workspace'
 import {useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowUpRight, FileText, Layers, Search, Download,LayoutDashboard,History,Workflow,MonitorPlay,Play,ExternalLink,ChartColumn} from 'lucide-react'
@@ -42,11 +43,11 @@ function Library(){
   return <>
     <nav className="rail"><a className="brand" href="#dashboard"><Layers/>WorkTwin AI</a>
       <div className="links">{links.map(([id,label,Icon])=><a key={id} href={'#'+id} aria-current={active===id?'page':undefined}><Icon size={18}/>{label}</a>)}</div>
-      <a className="external" href="http://127.0.0.1:8001/" target="_blank" rel="noreferrer">Test ledger <ExternalLink size={15}/></a>
+      <a className="external" href={ledgerUrl} target="_blank" rel="noreferrer">Test ledger <ExternalLink size={15}/></a>
       <div className="operator"><b>LO</b><div>Local operator<span>Simulation workspace</span></div></div>
     </nav>
     {active==='benchmark'?<Benchmark/>:runs?<Runs key={route} files={files} initial={selected}/>:studio?<Studio key={route} files={files} initial={selected}/>:record?<Recorder/>:active!=='library'?<Dashboard history={active==='history'} route={route}/>:<main><header><div><small>DEVELOPMENT SET</small><h1>Invoice library</h1></div>
-      <a className="portal" href="http://127.0.0.1:8001/" target="_blank" rel="noreferrer">Open test portal <ArrowUpRight size={18}/></a>
+      <a className="portal" href={ledgerUrl} target="_blank" rel="noreferrer">Open test portal <ArrowUpRight size={18}/></a>
     </header>
     {files.length?<article>
       <aside><label><Search size={18}/><input type="search" aria-label="Search invoices" placeholder="Search by number" value={query} onChange={e=>setQuery(e.target.value)}/></label>

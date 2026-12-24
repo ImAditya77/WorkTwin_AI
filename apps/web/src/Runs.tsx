@@ -1,3 +1,4 @@
+import {ledgerUrl} from './workspace'
 import {useState,useEffect} from 'react'
 import {Activity,ArrowRight,CheckCircle2,ShieldCheck} from 'lucide-react'
 import {request,ReviewOption,ReviewResult,type Review} from './Studio'
@@ -145,7 +146,7 @@ export default function Runs({files,initial}:{files:string[],initial:string}){
           <input disabled={busy} value={fields[k]??''} onChange={e=>{setReview(undefined);show({...fields,[k]:e.target.value});validate(false);flag([])}}/></label>)}</div>
           {issues.map((msg,i)=><p role="alert" key={i}>{msg}</p>)}
           {valid?<><strong className="valid"><ShieldCheck size={18}/>Invoice validated</strong>
-          <p>Chromium will fill the form and stop for your approval. The PDF and run log stay on this computer.</p>
+          <p>Chromium will fill the form and stop for your approval. The workspace stores the PDF and run log on its server.</p>
           <button className="portal" disabled={busy||!online} onClick={start}>Start run <ArrowRight size={16}/></button></>:
           <button disabled={busy} onClick={()=>perform(async()=>{
             const result=await request('studio/validate',fields)
@@ -193,7 +194,7 @@ export default function Runs({files,initial}:{files:string[],initial:string}){
         <div className="bar">
           {['resume','verify'].includes(item.recovery??'')&&<button className="portal" disabled={busy||!online} onClick={()=>recover(item)}>
             {item.recovery==='verify'?'Recheck saved record':'Resume with fresh review'}</button>}
-          <a href="http://127.0.0.1:8001/" target="_blank" rel="noreferrer">Inspect ledger ↗</a>
+          <a href={ledgerUrl} target="_blank" rel="noreferrer">Inspect ledger ↗</a>
           <a href={'/api/runs/'+item.id} download={'run-'+item.id+'.json'}>Report</a>
         </div>
       </div>)}

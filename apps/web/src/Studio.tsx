@@ -61,7 +61,7 @@ function InvoicePreview({provider,labels,files,initial,onPreview}:{provider?:str
   }
   return <div className="card">
     <h2><FileSearch size={20}/> Invoice preview</h2>
-    <p>Choose a sample or upload a synthetic WorkTwin PDF. Files are parsed locally.</p>
+    <p>Choose a sample or upload a synthetic WorkTwin PDF. The workspace processes files on its server.</p>
     <ReviewOption provider={provider} busy={busy} enabled={ai} toggle={toggle}/>
     <div className="bar"><select aria-label="Sample invoice" value={sample||files[0]||''} onChange={e=>choose(e.target.value)}>
       {files.map(f=><option key={f}>{f}</option>)}</select>
@@ -136,7 +136,7 @@ export default function Studio({files,initial}:{files:string[],initial:string}){
       choose(recordings.saved.includes(id)?id:recordings.saved[0]??'')
       const requested=location.hash.split('/').slice(1).join('/')
       select(library.versions.find((v:Version)=>versionKey(v)===requested)??library.versions[0])
-    }).catch(()=>warn('Cannot load the studio. Check the local server.'))
+    }).catch(()=>warn('Cannot load the studio. Check the dashboard server.'))
   },[])
   async function save(path:string,body:unknown){
     wait(true);warn('')
@@ -145,7 +145,7 @@ export default function Studio({files,initial}:{files:string[],initial:string}){
       setLib(old=>old&&({...old,versions:[version,...old.versions]}));select(version)
     }catch(e){warn((e as Error).message)}finally{wait(false)}
   }
-  return <main className="studio"><small>LOCAL WORKSPACE</small><h1>Workflow studio</h1>
+  return <main className="studio"><small>SIMULATION WORKSPACE</small><h1>Workflow studio</h1>
     <p>Draft a reusable invoice workflow. Approval here never submits an invoice.</p>
     {error&&<p role="alert">{error}</p>}
     {lib&&<div className="columns">
