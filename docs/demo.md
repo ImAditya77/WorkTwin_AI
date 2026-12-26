@@ -1,6 +1,6 @@
 # Demo guide
 
-[Watch the 34-second walkthrough](walkthrough.webm) or follow the steps below in a fresh [local installation](../README.md#quick-start). The video shows a scripted operator and synthetic data. The recording script uses temporary ports, a fresh dashboard database and its own test ledger. It never approves a live workspace run.
+[Watch the walkthrough](walkthrough.webm) or follow the steps below in a fresh [local installation](../README.md#quick-start). The video shows a scripted operator and synthetic data. The recording script uses temporary ports, a fresh dashboard database and its own test ledger. It never approves a live workspace run.
 
 ## Five-minute rehearsal
 
@@ -13,9 +13,15 @@
 7. **Try an exception.** Run the same vendor and invoice number again. The ledger flags the duplicate. Confirm that no second record was saved. The review panel links to the test ledger.
 8. **Explain the evaluation.** Filter Evaluation by safety cases, then lost confirmation. The published 104 trials used a constrained synthetic portal and no hosted model. Do not infer manual time savings from this comparison.
 
+## Verify the result
+
+Compare the [review screen](review.png) with the [audit report](audit.png). After approval, check the invoice number in Test ledger and confirm that exactly one record exists. On a phone, open Run history and tap Audit on the invoice card. The table in the report scrolls horizontally for field comparison.
+
+To check a hosted update, note a completed invoice number before deployment and reopen its audit and ledger entry afterwards. Leave any pending approval with the operator. For a demo without hosting credits, use the local launcher or the recorded video. Local and hosted databases are separate.
+
 ## Record a new walkthrough
 
-After a native frontend build and Playwright installation, run `uv run --locked python -m scripts.walkthrough` from the repository root. It generates temporary synthetic data, uses the real UI in headless Chromium, and writes artifacts/walkthrough.webm. This replaces the previous local video at that path. No microphone, desktop recording, live invoice or external model is used.
+After a native frontend build and Playwright installation, run `uv run --locked python -m scripts.walkthrough` from the repository root. It generates temporary synthetic data, uses the real UI in headless Chromium, and replaces the files `walkthrough.webm`, `dashboard.png`, `review.png` and `audit.png` in `artifacts/`. Review the files before copying them to `docs/`. No microphone, desktop recording, live invoice or external model is used.
 
 ## Troubleshooting
 

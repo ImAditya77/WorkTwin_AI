@@ -42,6 +42,13 @@ def record(url, output):
         def link(name):
             page.get_by_role("link", name=name, exact=True).click()
 
+        def snapshot(name):
+            page.screenshot(
+                path=output.with_name(name + ".png"),
+                animations="disabled",
+                style="#walkthrough-caption{display:none!important}.rail .external,.rail .operator{visibility:visible!important}",
+            )
+
         def note(text, delay=2200):
             page.evaluate(
                 """message=>{
@@ -80,6 +87,7 @@ def record(url, output):
         click("Start run")
         note("Chromium fills the test ledger and checks the review.", 1400)
         page.get_by_text("Review submission", exact=True).wait_for()
+        snapshot("review")
         note("4 / The executor is waiting. Nothing has been submitted.", 2800)
         page.get_by_role("checkbox").check()
         note("Separate approval for this invoice only. Simulated decision.")
@@ -90,10 +98,12 @@ def record(url, output):
         link("Run history")
         click("Audit WT-1001")
         page.get_by_text("Field comparison", exact=True).wait_for()
+        snapshot("audit")
         page.wait_for_timeout(3000)
         page.keyboard.press("Escape")
         link("Dashboard")
         page.locator(".metrics").wait_for()
+        snapshot("dashboard")
         note("One verified invoice. The run report is available in history.", 2600)
         video = page.video
         context.close()

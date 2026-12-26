@@ -39,6 +39,10 @@ function Library(){
       message('Generate the sample invoices to get started.')
     }).catch(()=>message('Could not load the invoice library.'))
   },[])
+  useEffect(()=>{
+    const label=links.find(([id])=>id===active)?.[1]??'Dashboard'
+    document.title=label+' | WorkTwin AI'
+  },[active])
   const matches=files.filter(f=>f.toLowerCase().includes(query.toLowerCase()))
   return <>
     <nav className="rail"><a className="brand" href="#dashboard"><Layers/>WorkTwin AI</a>

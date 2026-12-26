@@ -4,9 +4,13 @@
 
 WorkTwin turns one invoice-entry demonstration into a reusable browser workflow. An operator reviews the steps, checks a different synthetic invoice and authorizes one submission. The executor reads the saved ledger record before reporting success.
 
-[Watch the 34-second walkthrough](https://raw.githubusercontent.com/ImAditya77/WorkTwin_AI/main/docs/walkthrough.webm) · [Demo guide](docs/demo.md) · [Architecture](docs/architecture.md) · [Evaluation](docs/evaluation.md) · [Release notes](CHANGELOG.md)
+[Watch the walkthrough](https://raw.githubusercontent.com/ImAditya77/WorkTwin_AI/main/docs/walkthrough.webm) · [Demo guide](docs/demo.md) · [Architecture](docs/architecture.md) · [Evaluation](docs/evaluation.md) · [Release notes](CHANGELOG.md)
 
 **Synthetic invoices and one operator only.** Native and Compose modes have no authentication. Keep both local ports on loopback. Never expose them to the internet or run multiple workers against one database.
+
+[Open the hosted workspace](https://worktwinai-production.up.railway.app/) (operator sign-in required). For a public preview, see the [submission review](docs/review.png) and [audit comparison](docs/audit.png).
+
+![Dashboard showing a verified synthetic run and its approved workflow](docs/dashboard.png)
 
 For hosted access use the [Railway deployment guide](docs/cloud.md). The separate cloud entrypoint requires a password, HTTPS domain and persistent volume. It serves a fresh simulation and keeps the executor's ledger endpoint private.
 

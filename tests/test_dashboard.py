@@ -76,6 +76,9 @@ def test_dashboard(history):
         expect(page.locator(".records tbody tr")).to_have_count(1)
         page.get_by_role("button", name="Audit WT-1001").click()
         expect(page.get_by_text("Field comparison")).to_be_visible()
+        assert page.locator("dialog .tablewrap").first.evaluate(
+            "el => el.scrollWidth <= el.clientWidth"
+        )
         with page.expect_download() as download:
             page.get_by_text("Download JSON").click()
         data = json.loads(download.value.path().read_text(encoding="utf-8"))
@@ -89,7 +92,25 @@ def test_dashboard(history):
         page.get_by_text("Invoice entry · v2").click()
         expect(page.get_by_label("Workflow version")).to_have_value(key + "/2")
         page.set_viewport_size({"width": 390, "height": 800})
-        page.goto(url + "/#dashboard")
+        for width in (360, 390, 768):
+            page.set_viewport_size({"width": width, "height": 800})
+            links = page.locator(".rail .links a")
+            expect(page.get_by_role("link", name="Test ledger")).to_be_in_viewport()
+            for link in links.all():
+                expect(link).to_be_in_viewport()
+                label = link.inner_text()
+                link.click()
+                expect(page).to_have_title(label + " | WorkTwin AI")
+                expect(page.locator("main")).to_be_visible()
+                assert page.evaluate(
+                    "document.documentElement.scrollWidth <= innerWidth"
+                ), (width, label)
+            page.goto(url + "/#dashboard")
+            audit = page.locator(".runList button").first
+            expect(audit).to_be_visible()
+            assert audit.evaluate(
+                "el => el.getBoundingClientRect().right <= innerWidth"
+            )
         expect(page.locator(".metrics")).to_be_visible()
         assert page.evaluate(
             "document.documentElement.scrollWidth <= window.innerWidth"

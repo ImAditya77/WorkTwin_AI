@@ -152,12 +152,14 @@ export default function Dashboard({history,route}:{history:boolean,route:string}
         <label><Search size={17}/><input type="search" placeholder="Search invoices, vendors or workflows" aria-label="Search runs" value={search} onChange={e=>{query(e.target.value);change(0)}}/></label>
         <select aria-label="Filter by status" value={state} onChange={e=>{filter(e.target.value);change(0)}}>
           <option value="">All statuses</option>{[...new Set([...rows.map(r=>r.state),state].filter(Boolean))].map(s=><option key={s} value={s}>{stateLabel(s)}</option>)}</select></div>}
-      {visible.length?<div className="tablewrap"><table><thead><tr><th>Invoice</th><th>Workflow</th><th>Amount</th><th>Status</th><th>Updated</th><th>Audit</th></tr></thead>
+      {visible.length?<div className="tablewrap"><table className="runList"><thead><tr><th>Invoice</th><th>Workflow</th><th>Amount</th><th>Status</th><th>Updated</th><th>Audit</th></tr></thead>
         <tbody>{visible.map(r=><tr key={r.id}><td><b>{r.fields.invoice_number}</b><span>{r.fields.vendor}</span></td>
         <td><a href={'#studio/'+r.workflow+'/'+r.version}>{r.name} · v{r.version}</a></td>
         <td>{amount(r.fields)}</td><td><Badge state={r.state}/></td><td>{pretty(r.updated)}</td>
         <td><button aria-label={'Audit '+r.fields.invoice_number} onClick={()=>open(r.id)}><ChevronRight size={18}/></button></td></tr>)}</tbody></table></div>:
-        <div className="empty">{rows.length?'No matching runs.':'No runs yet. Approve a workflow and run a synthetic invoice to see results here.'}</div>}
+        <div className="empty">{rows.length?'No matching runs.':'No runs yet.'}
+          {!rows.length&&(!plans.length?<><p>Start with a scripted demonstration, then review and approve the workflow in Studio.</p>
+            <a href="#record">Open demonstrations <ArrowRight size={15}/></a></>:<p>Choose an approved workflow and preview a synthetic invoice. Submission needs your approval.</p>)}</div>}
       {history&&<footer>{filtered.length} results <button disabled={!index} onClick={()=>change(index-1)}>Previous</button>
         {index+1} / {last+1}<button disabled={index===last} onClick={()=>change(index+1)}>Next</button></footer>}
     </div>

@@ -47,7 +47,7 @@ div.legend{justify-content:center;margin:18px}
 .overview dialog::backdrop{background:#081f21a6}
 .overview dialog h3{font-size:16px;margin-top:25px}
 .auditlinks{flex-wrap:wrap;gap:15px}
-.overview dialog table{font-size:13px}
+.overview dialog table{font-size:13px;white-space:normal;table-layout:fixed;min-width:640px}
 .overview dialog td,.overview dialog th{padding:12px}
 .overview .diff{background:#fff3ce}
 .timeline{list-style:none;margin:0;padding:0}
@@ -59,3 +59,18 @@ div.legend{justify-content:center;margin:18px}
 .auditTiming{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
 .auditTiming div{background:#f1f7f5;border-radius:10px;padding:13px;color:#496460;font-size:13px}
 .auditTiming b{display:block;color:#104e44;font-size:18px;margin-top:4px}
+
+@media(max-width:780px){
+ .overview .runList,.runList tbody{display:block;white-space:normal}
+ .runList thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .runList tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:16px;border-top:1px solid var(--border);align-items:center}
+ .overview .runList td{border:0;padding:0;overflow-wrap:anywhere}
+ .runList td:nth-child(2){grid-row:2}
+ .runList td:nth-child(3){text-align:right;font-weight:600}
+ .runList td:nth-child(4){justify-self:end}
+ .runList td:nth-child(5){color:var(--muted);font-size:13px}
+ .runList button{margin-left:auto;min-height:44px}
+ .runList button:before{content:"Audit"}
+ .overview .panel header{padding:16px}
+ .overview .badge{white-space:normal}
+}

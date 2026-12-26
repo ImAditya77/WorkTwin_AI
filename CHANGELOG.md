@@ -1,5 +1,12 @@
 # Release notes
 
+## Phase 13 | 26 December 2026
+
+- Made navigation, the test ledger and invoice audits accessible on narrow screens. Added first-run instructions and section titles.
+- Refreshed the [demo](docs/demo.md) with an isolated recording and screenshots of submission review, saved fields and dashboard history.
+- Added browser checks at 360, 390 and 768 pixels. Human timing remains a separate study.
+
+
 ## 0.2.0 ? Local release candidate ? 25 December 2026
 
 - Added optional local Qwen inference, opt-in hosted review and an audit log for AI requests. Unsupported category suggestions go to manual review.
